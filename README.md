@@ -4,12 +4,12 @@
 [![task](https://img.shields.io/badge/Task-Enabled-brightgreen?style=for-the-badge&logo=task&logoColor=white)](https://taskfile.dev/#/)
 [![license](https://img.shields.io/badge/License-Apache%202.0-blue?style=for-the-badge)](LICENSE)
 
-TDD-driven PCB and schematic designs built with [tscircuit](https://tscircuit.com/), tested with Bun and `@tscircuit/checks`, linted with Biome, automated with [Taskfile](https://taskfile.dev/), and validated on PRs via GitHub Actions and KiCad DRC.
+TDD-driven PCB and schematic designs built with [tscircuit](https://tscircuit.com/), tested with Bun, `@tscircuit/checks`, and local `ngspice`, linted with Biome, automated with [Taskfile](https://taskfile.dev/), and validated on PRs via GitHub Actions and KiCad DRC.
 
 ## :sparkles: Features
 
 - **TDD Board Specs:** Assert board dimensions, BOM values/footprints, traces, and zero DRC errors before routing.
-- **Automated Quality Gates:** Biome linting/formatting, TypeScript typechecking, Bun tests, preview image builds, and KiCad 9 DRC in CI.
+- **Automated Quality Gates:** Biome linting/formatting, TypeScript typechecking, Bun tests, `ngspice` SPICE simulation, preview image builds, and KiCad 9 DRC in CI.
 - **Visual Regression Baselines:** Snapshot testing via `tsci snapshot` to catch unintended layout drift.
 - **Reusable Subcircuits:** Shared power and circuit blocks under `lib/` with colocated tests.
 
@@ -77,6 +77,7 @@ task dev BOARD=example-led
 | `task test`                     | Run all board and library tests                                                |
 | `task test:board BOARD=<name>`  | Run tests for a single board                                                   |
 | `task test:watch BOARD=<name>`  | Run tests in watch mode for TDD loops                                          |
+| `task sim`                      | Run offline `ngspice` analog simulation verification tests                     |
 | `task build`                    | Build all boards in `boards/`                                                  |
 | `task build:board BOARD=<name>` | Build a single board with preview images                                       |
 | `task debug:route BOARD=<name>` | Dump autorouter debug output for a single board                                |

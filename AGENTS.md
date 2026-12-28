@@ -172,12 +172,14 @@ NEVER commit or stage sensitive credentials or secrets:
    - Board dimensions and mounting constraints
    - Required components, values, and footprints
    - Required nets/traces and zero `_error` / `@tscircuit/checks` DRC violations
+   - Electrical/SPICE behavior via `simulateBoard` (`ngspice`) when applicable
    - Run `rtk task test:board BOARD=<board-name>` and confirm the new tests fail.
 3. **Green (Implement):** Edit `boards/<board-name>/index.circuit.tsx` (extracting shared blocks into `lib/` with their own `*.test.tsx`) until `rtk task test:board BOARD=<board-name>` passes.
-4. **Verify & Inspect:** Run `rtk task verify BOARD=<board-name>` (Biome lint/format, typecheck, tests, build with preview images, and KiCad DRC if installed).
+4. **Verify & Inspect:** Run `rtk task verify BOARD=<board-name>` (Biome lint/format, typecheck, Bun unit/DRC/ngspice tests, build with preview images, and KiCad 9 DRC if installed).
    - Run `rtk task lint:fix` to auto-fix Biome formatting, linting, and import-sorting issues.
+   - Run `rtk task sim` to run offline `ngspice` analog simulation tests directly.
    - If a test or DRC check fails and you need full unfiltered output, re-run with `rtk proxy task test:board BOARD=<board-name>` or `rtk proxy task drc BOARD=<board-name>`.
    - Inspect `dist/boards/<board-name>/index/schematic.svg` and `pcb.svg` for layout issues.
    - If autorouting fails, run `rtk task debug:route BOARD=<board-name>` and inspect `dist/autorouter-debug/`.
 5. **Lock Visuals:** Once the layout looks right, run `rtk task snapshot:update` to lock visual regressions.
-6. **CI Parity:** Pull requests automatically run `bunx biome check .`, `bunx tsc --noEmit`, `bun test`, `bunx tsci build`, and containerized `kicad-cli` DRC via `.github/workflows/ci.yml`.
+6. **CI Parity:** Pull requests automatically run `bunx biome check .`, `bunx tsc --noEmit`, `bun test` (with `ngspice` installed), `bunx tsci build`, and containerized `kicad-cli` DRC via `.github/workflows/ci.yml`.

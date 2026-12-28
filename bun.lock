@@ -8,6 +8,7 @@
         "@biomejs/biome": "2.6.12",
         "@tscircuit/checks": "^0.0.287",
         "@tscircuit/core": "^0.0.2560",
+        "@tscircuit/ngspice-spice-engine": "^0.0.30",
         "@types/bun": "^1.5.0",
         "@types/react": "^19.3.4",
         "tscircuit": "^0.0.3391",

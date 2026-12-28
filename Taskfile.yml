@@ -80,6 +80,14 @@ tasks:
     cmds:
       - bun test --watch {{.BOARD_DIR}}
 
+  sim:
+    desc: Run ngspice analog simulation verification tests
+    preconditions:
+      - sh: command -v ngspice >/dev/null 2>&1
+        msg: "ngspice not found in PATH."
+    cmds:
+      - bun test --test-name-pattern ngspice
+
   build:
     desc: Build all boards in boards/
     cmds:
