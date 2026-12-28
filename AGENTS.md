@@ -164,6 +164,7 @@ NEVER commit or stage sensitive credentials or secrets:
 - Place board specs in `boards/<board-name>/index.test.tsx`.
 - Place reusable subcircuits in `lib/` with colocated `*.test.tsx` files.
 - Prefer standard SMD footprints (`0603`, `0805`, `soic8`) or explicit `jlcpcb:C...` / `kicad:...` references.
+- **Default Board (`.env`)**: When user asks to update, inspect, test, or build a board without naming one, read `BOARD` from root `.env` (extract `BOARD=` only; never print unrelated keys or commit `.env`) and target `boards/<BOARD>/`. If `.env` or `BOARD` is unset, ask user once and remember chosen board for remainder of conversation.
 
 ## Workflow (Red -> Green -> Refactor)
 
