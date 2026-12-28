@@ -113,7 +113,7 @@ tasks:
           echo "kicad-cli not found in PATH; skipping KiCad DRC."
           exit 0
         fi
-        kicad-cli pcb drc --exit-code-violations --severity-error {{.DIST_DIR}}/index/kicad/index.kicad_pcb
+        kicad-cli pcb drc --exit-code-violations --severity-error --output {{.DIST_DIR}}/index/kicad/drc.rpt {{.DIST_DIR}}/index/kicad/index.kicad_pcb
 
   verify:
     desc: Full TDD verification gate (lint -> typecheck -> unit/DRC tests -> build -> KiCad DRC)
@@ -140,26 +140,26 @@ tasks:
           <board width="30mm" height="20mm">
             {/* Implement circuit to satisfy index.test.tsx */}
           </board>
-        )
+        );
         INNER
       - |
         cat << 'INNER' > {{.TEST_FILE}}
-        import { describe, expect, test } from "bun:test"
-        import { renderCircuit } from "../../test/helpers"
-        import Board from "./index.circuit"
+        import { describe, expect, test } from "bun:test";
+        import { renderCircuit } from "../../test/helpers";
+        import Board from "./index.circuit";
 
         describe("{{.BOARD}} board", () => {
           test("compiles with zero circuit errors and passes DRC checks", async () => {
-            const { errors, drcErrors } = await renderCircuit(<Board />)
-            expect(errors).toEqual([])
-            expect(drcErrors).toEqual([])
-          })
+            const { errors, drcErrors } = await renderCircuit(<Board />);
+            expect(errors).toEqual([]);
+            expect(drcErrors).toEqual([]);
+          });
 
           test("defines required components (replace with real specs)", async () => {
-            const { components } = await renderCircuit(<Board />)
-            expect(components.length).toBeGreaterThan(0)
-          })
-        })
+            const { components } = await renderCircuit(<Board />);
+            expect(components.length).toBeGreaterThan(0);
+          });
+        });
         INNER
 
   clean:

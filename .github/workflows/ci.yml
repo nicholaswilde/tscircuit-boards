@@ -5,6 +5,7 @@ on:
     branches: [main]
   push:
     branches: [main]
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -16,7 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
@@ -47,8 +48,6 @@ jobs:
     name: KiCad DRC
     runs-on: ubuntu-latest
     needs: build-and-test
-    container:
-      image: kicad/kicad:9.0
     steps:
       - name: Download build artifacts
         uses: actions/download-artifact@v4
@@ -68,8 +67,10 @@ jobs:
 
           failed=0
           for pcb in "${pcbs[@]}"; do
+            rel="${pcb#dist/}"
             echo "::group::DRC: $pcb"
-            if ! kicad-cli pcb drc --exit-code-violations --severity-error "$pcb"; then
+            if ! docker run --rm -v "${{ github.workspace }}/dist:/dist:ro" kicad/kicad:9.0 \
+              sh -c 'kicad-cli pcb drc --exit-code-violations --severity-error --output /tmp/drc.rpt "/dist/$1"; rc=$?; cat /tmp/drc.rpt || true; exit $rc' _ "$rel"; then
               failed=1
             fi
             echo "::endgroup::"

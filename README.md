@@ -1,15 +1,37 @@
-# tscircuit-boards
+# :electric_plug: tscircuit-boards
 
-TDD-driven PCB and schematic designs built with [tscircuit](https://tscircuit.com/), tested with Bun + `@tscircuit/checks`, automated with [Taskfile](https://taskfile.dev/), and validated on PRs via GitHub Actions + KiCad DRC.
+[![ci](https://img.shields.io/github/actions/workflow/status/nicholaswilde/tscircuit-boards/ci.yml?label=ci&style=for-the-badge&branch=main&logo=github-actions)](https://github.com/nicholaswilde/tscircuit-boards/actions/workflows/ci.yml)
+[![task](https://img.shields.io/badge/Task-Enabled-brightgreen?style=for-the-badge&logo=task&logoColor=white)](https://taskfile.dev/#/)
+[![license](https://img.shields.io/badge/License-Apache%202.0-blue?style=for-the-badge)](LICENSE)
 
-## Quick Start
+TDD-driven PCB and schematic designs built with [tscircuit](https://tscircuit.com/), tested with Bun and `@tscircuit/checks`, linted with Biome, automated with [Taskfile](https://taskfile.dev/), and validated on PRs via GitHub Actions and KiCad DRC.
+
+## :sparkles: Features
+
+- **TDD Board Specs:** Assert board dimensions, BOM values/footprints, traces, and zero DRC errors before routing.
+- **Automated Quality Gates:** Biome linting/formatting, TypeScript typechecking, Bun tests, preview image builds, and KiCad 9 DRC in CI.
+- **Visual Regression Baselines:** Snapshot testing via `tsci snapshot` to catch unintended layout drift.
+- **Reusable Subcircuits:** Shared power and circuit blocks under `lib/` with colocated tests.
+
+## :file_folder: Repository Structure
+
+```text
+boards/<board-name>/
+  index.circuit.tsx   # Board entrypoint
+  index.test.tsx      # Board dimensions, BOM, net, and DRC specs
+lib/                  # Reusable subcircuits and colocated *.test.tsx
+test/helpers.ts       # Shared renderCircuit + @tscircuit/checks test harness
+__snapshots__/        # Visual regression baselines
+```
+
+## :rocket: Quick Start
 
 ```bash
 task setup
 task dev BOARD=example-led
 ```
 
-## Workflow (Red -> Green -> Refactor)
+## :hammer_and_wrench: Workflow (Red -> Green -> Refactor)
 
 1. Scaffold a new board (creates `index.circuit.tsx` and a failing `index.test.tsx`):
 
@@ -24,14 +46,55 @@ task dev BOARD=example-led
    task test:watch BOARD=my-board
    ```
 
-4. Run the full verification gate (typecheck, unit/DRC tests, build + preview images, and KiCad DRC if installed):
+4. Auto-fix Biome formatting, linting, and import sorting if needed:
+
+   ```bash
+   task lint:fix
+   ```
+
+5. Run the full verification gate (Biome lint/format, typecheck, unit/DRC tests, build with preview images, and KiCad DRC if installed):
 
    ```bash
    task verify BOARD=my-board
    ```
 
-5. Lock visual regression snapshots once the layout looks right:
+6. Lock visual regression snapshots once the layout looks right:
 
    ```bash
    task snapshot:update
    ```
+
+## :test_tube: Tasks
+
+| Task                            | Description                                                                    |
+| :------------------------------ | :----------------------------------------------------------------------------- |
+| `task setup`                    | Install Bun dependencies, sync `.agents/rules/`, and install `tscircuit` skill |
+| `task new BOARD=<name>`         | Scaffold a new board with a Biome-clean failing TDD test                       |
+| `task dev BOARD=<name>`         | Start local live 2D/3D/schematic preview server                                |
+| `task lint`                     | Run Biome linter and formatter checks                                          |
+| `task lint:fix`                 | Auto-fix Biome lint, format, and import-sorting issues                         |
+| `task typecheck`                | Run TypeScript typechecking (`tsc --noEmit`)                                   |
+| `task test`                     | Run all board and library tests                                                |
+| `task test:board BOARD=<name>`  | Run tests for a single board                                                   |
+| `task test:watch BOARD=<name>`  | Run tests in watch mode for TDD loops                                          |
+| `task build`                    | Build all boards in `boards/`                                                  |
+| `task build:board BOARD=<name>` | Build a single board with preview images                                       |
+| `task debug:route BOARD=<name>` | Dump autorouter debug output for a single board                                |
+| `task drc BOARD=<name>`         | Run KiCad DRC on an exported board (requires `kicad-cli`)                      |
+| `task verify BOARD=<name>`      | Full gate: `lint` -> `typecheck` -> `test:board` -> `build:board` -> `drc`     |
+| `task snapshot`                 | Verify visual regression snapshots                                             |
+| `task snapshot:update`          | Update visual regression snapshot baselines                                    |
+
+## :handshake: Contributing
+
+Contributions are welcome! Open an issue or pull request, run `task verify BOARD=<name>` before submitting, and follow Conventional Commits.
+
+## :balance_scale: License
+
+​[Apache License 2.0](LICENSE)
+
+## :writing_hand: Author
+
+​This project was started in 2026 by [Nicholas Wilde][2].
+
+[2]: <https://github.com/nicholaswilde/>

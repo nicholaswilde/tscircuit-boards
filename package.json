@@ -1,8 +1,14 @@
 {
   "name": "tscircuit-boards",
   "version": "1.0.0",
-  "description": "A tscircuit component package",
-  "main": "index.circuit.tsx",
+  "description": "TDD-driven PCB and schematic designs built with tscircuit",
+  "main": "boards/example-led/index.circuit.tsx",
+  "license": "Apache-2.0",
+  "author": "Nicholas Wilde",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/nicholaswilde/tscircuit-boards.git"
+  },
   "keywords": [
     "tscircuit",
     "circuit",
