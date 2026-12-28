@@ -1,7 +1,10 @@
 version: "3"
 
+dotenv: [".env"]
+
 vars:
-  BOARD: '{{.BOARD | default "example-led"}}'
+  BOARD: '{{.BOARD | default "zigbee-garland-controller"}}'
+  PORT: '{{.PORT | default "3020"}}'
   BOARD_DIR: "boards/{{.BOARD}}"
   BOARD_FILE: "boards/{{.BOARD}}/index.circuit.tsx"
   TEST_FILE: "boards/{{.BOARD}}/index.test.tsx"
@@ -46,9 +49,10 @@ tasks:
       - npx -y skills add tscircuit/skill -p -a antigravity -s tscircuit -y
 
   dev:
-    desc: Start local live preview server (2D/3D/Schematic)
+    desc: Start local live preview server (2D/3D/Schematic) on PORT (default 3020)
+    aliases: [serve]
     cmds:
-      - bunx tsci dev {{.BOARD_FILE}}
+      - bunx tsci dev --port {{.PORT}} {{.BOARD_FILE}}
 
   lint:
     desc: Run Biome linter and formatter checks
@@ -71,7 +75,7 @@ tasks:
       - bun test
 
   test:board:
-    desc: "Run tests for a single board (usage: task test:board BOARD=example-led)"
+    desc: "Run tests for a single board (uses BOARD from .env, override with BOARD=<name>)"
     cmds:
       - bun test {{.TEST_FILE}}
 
