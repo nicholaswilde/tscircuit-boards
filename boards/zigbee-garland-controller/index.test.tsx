@@ -235,6 +235,14 @@ describe("zigbee-garland-controller board", () => {
     if (byName.C_CHG_BAT?.ftype === "simple_capacitor") {
       expect(byName.C_CHG_BAT.capacitance).toBeCloseTo(4.7e-6, 9);
     }
+    expect(byName.R_CHG_LED).toMatchObject({
+      ftype: "simple_resistor",
+      resistance: 1000,
+    });
+    expect(byName.LED_CHG).toMatchObject({
+      ftype: "simple_led",
+      color: "orange",
+    });
 
     // Power-path load sharing (silicon diode + P-MOSFET)
     expect(byName.D1).toMatchObject({
@@ -274,6 +282,38 @@ describe("zigbee-garland-controller board", () => {
     expect(byName.C_LDO_OUT?.ftype).toBe("simple_capacitor");
     if (byName.C_LDO_OUT?.ftype === "simple_capacitor") {
       expect(byName.C_LDO_OUT.capacitance).toBeCloseTo(10e-6, 9);
+    }
+
+    // Switched battery voltage sense divider (D2_GPIO2 enable -> D1_GPIO1 ADC)
+    expect(byName.Q4).toMatchObject({
+      ftype: "simple_mosfet",
+      manufacturer_part_number: "AO3401A",
+      supplier_part_numbers: { jlcpcb: ["C15127"] },
+    });
+    expect(byName.Q5).toMatchObject({
+      ftype: "simple_mosfet",
+      manufacturer_part_number: "2N7002",
+      supplier_part_numbers: { jlcpcb: ["C8545"] },
+    });
+    expect(byName.R_BAT_PU).toMatchObject({
+      ftype: "simple_resistor",
+      resistance: 100000,
+    });
+    expect(byName.R_BAT_EN_PD).toMatchObject({
+      ftype: "simple_resistor",
+      resistance: 100000,
+    });
+    expect(byName.R_BAT_TOP).toMatchObject({
+      ftype: "simple_resistor",
+      resistance: 10000,
+    });
+    expect(byName.R_BAT_BOT).toMatchObject({
+      ftype: "simple_resistor",
+      resistance: 10000,
+    });
+    expect(byName.C_BAT_ADC?.ftype).toBe("simple_capacitor");
+    if (byName.C_BAT_ADC?.ftype === "simple_capacitor") {
+      expect(byName.C_BAT_ADC.capacitance).toBeCloseTo(100e-9, 11);
     }
 
     // LED garland driver
@@ -518,6 +558,13 @@ describe("zigbee-garland-controller board", () => {
     expect(areConnected(json, port("C_CHG_IN", "pin2"), gnd)).toBe(true);
     expect(areConnected(json, port("C_CHG_BAT", "pin1"), vbat)).toBe(true);
     expect(areConnected(json, port("C_CHG_BAT", "pin2"), gnd)).toBe(true);
+    expect(areConnected(json, vusb, port("R_CHG_LED", "pin1"))).toBe(true);
+    expect(
+      areConnected(json, port("R_CHG_LED", "pin2"), port("LED_CHG", "anode")),
+    ).toBe(true);
+    expect(
+      areConnected(json, port("LED_CHG", "cathode"), port("U_CHG", "STAT")),
+    ).toBe(true);
 
     // Power-path load sharing: D1 (M7) + Q2 (AO3401A, drain=VBAT, source=VSYS)
     expect(areConnected(json, port("D1", "anode"), vusb)).toBe(true);
@@ -546,6 +593,42 @@ describe("zigbee-garland-controller board", () => {
     expect(areConnected(json, port("C_LDO_OUT", "pin1"), v3v3)).toBe(true);
     expect(areConnected(json, port("C_LDO_OUT", "pin2"), gnd)).toBe(true);
 
+    // Switched battery voltage divider
+    expect(areConnected(json, port("Q4", "source"), vbat)).toBe(true);
+    expect(areConnected(json, port("R_BAT_PU", "pin1"), vbat)).toBe(true);
+    expect(
+      areConnected(json, port("R_BAT_PU", "pin2"), port("Q4", "gate")),
+    ).toBe(true);
+    expect(areConnected(json, port("Q5", "drain"), port("Q4", "gate"))).toBe(
+      true,
+    );
+    expect(areConnected(json, port("Q5", "source"), gnd)).toBe(true);
+    expect(
+      areConnected(json, port("J_XIAO_L", "D2_GPIO2"), port("Q5", "gate")),
+    ).toBe(true);
+    expect(
+      areConnected(json, port("R_BAT_EN_PD", "pin1"), port("Q5", "gate")),
+    ).toBe(true);
+    expect(areConnected(json, port("R_BAT_EN_PD", "pin2"), gnd)).toBe(true);
+    expect(
+      areConnected(json, port("Q4", "drain"), port("R_BAT_TOP", "pin1")),
+    ).toBe(true);
+    expect(
+      areConnected(
+        json,
+        port("R_BAT_TOP", "pin2"),
+        port("J_XIAO_L", "D1_GPIO1"),
+      ),
+    ).toBe(true);
+    expect(
+      areConnected(json, port("R_BAT_TOP", "pin2"), port("R_BAT_BOT", "pin1")),
+    ).toBe(true);
+    expect(areConnected(json, port("R_BAT_BOT", "pin2"), gnd)).toBe(true);
+    expect(
+      areConnected(json, port("R_BAT_TOP", "pin2"), port("C_BAT_ADC", "pin1")),
+    ).toBe(true);
+    expect(areConnected(json, port("C_BAT_ADC", "pin2"), gnd)).toBe(true);
+
     // LED garland driver fed from VSYS through SW2 cutoff switch
     expect(areConnected(json, vsys, port("SW2", "pin1"))).toBe(true);
     expect(areConnected(json, port("SW2", "pin2"), port("R3", "pin1"))).toBe(
@@ -572,5 +655,15 @@ describe("zigbee-garland-controller board", () => {
     expect(areConnected(json, vbat, vsys)).toBe(false);
     expect(areConnected(json, vsys, port("R3", "pin1"))).toBe(false);
     expect(areConnected(json, vsys, port("J_LED", "LED_POS"))).toBe(false);
+    expect(areConnected(json, vbat, port("R_CHG_LED", "pin1"))).toBe(false);
+    expect(areConnected(json, vbat, port("R_BAT_TOP", "pin1"))).toBe(false);
+    expect(areConnected(json, vbat, port("J_XIAO_L", "D1_GPIO1"))).toBe(false);
+    expect(
+      areConnected(
+        json,
+        port("J_XIAO_L", "D1_GPIO1"),
+        port("J_XIAO_L", "D2_GPIO2"),
+      ),
+    ).toBe(false);
   });
 });

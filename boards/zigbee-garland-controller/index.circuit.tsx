@@ -19,6 +19,7 @@ export default () => (
     <net name="VSYS" isPowerNet />
     <net name="V3V3" isPowerNet />
     <net name="GND" isGroundNet />
+    <net name="BAT_SENSE_EN" />
 
     <silkscreentext text="XIAO USB-C" pcbX={-2} pcbY={15.2} fontSize="1mm" />
 
@@ -57,7 +58,7 @@ export default () => (
       schX={-13.5}
       schY={6.5}
       pcbX={-18}
-      pcbY={-5}
+      pcbY={-6.5}
       pcbRotation={90}
     />
 
@@ -170,6 +171,28 @@ export default () => (
       pcbX={-5.8}
       pcbY={8.5}
       pcbRotation={90}
+    />
+
+    <resistor
+      name="R_CHG_LED"
+      resistance="1kohm"
+      footprint="0805"
+      schRotation={270}
+      schX={-2}
+      schY={8.5}
+      pcbX={11.5}
+      pcbY={10.8}
+    />
+
+    <led
+      name="LED_CHG"
+      color="orange"
+      footprint="0805"
+      schRotation={270}
+      schX={-2}
+      schY={6.5}
+      pcbX={11.5}
+      pcbY={14}
     />
 
     {/* Power-path load sharing: silicon diode (VSYS ~4.2V on USB) + P-MOSFET */}
@@ -288,6 +311,95 @@ export default () => (
       pcbRotation={90}
     />
 
+    {/* Switched zero-drain battery voltage sense divider (D2_GPIO2 enable -> D1_GPIO1 ADC) */}
+    <mosfet
+      name="Q4"
+      manufacturerPartNumber="AO3401A"
+      supplierPartNumbers={{ jlcpcb: ["C15127"] }}
+      channelType="p"
+      mosfetMode="enhancement"
+      footprint="sot23"
+      pinLabels={{ pin1: "gate", pin2: "source", pin3: "drain" }}
+      schX={-13.5}
+      schY={-7}
+      pcbX={-18.5}
+      pcbY={-1.4}
+    />
+
+    <mosfet
+      name="Q5"
+      manufacturerPartNumber="2N7002"
+      supplierPartNumbers={{ jlcpcb: ["C8545"] }}
+      channelType="n"
+      mosfetMode="enhancement"
+      footprint="sot23"
+      pinLabels={{ pin1: "gate", pin2: "source", pin3: "drain" }}
+      schX={-16.5}
+      schY={-9.5}
+      pcbX={-13.8}
+      pcbY={-1.4}
+    />
+
+    <resistor
+      name="R_BAT_PU"
+      resistance="100kohm"
+      footprint="0805"
+      schRotation={270}
+      schX={-16.5}
+      schY={-6}
+      pcbX={-12.5}
+      pcbY={-5.4}
+      pcbRotation={90}
+    />
+
+    <resistor
+      name="R_BAT_EN_PD"
+      resistance="100kohm"
+      footprint="0805"
+      schRotation={270}
+      schX={-20.5}
+      schY={-9.5}
+      pcbX={-14.8}
+      pcbY={-5.4}
+      pcbRotation={90}
+    />
+
+    <resistor
+      name="R_BAT_TOP"
+      resistance="10kohm"
+      footprint="0805"
+      schRotation={270}
+      schX={-10.5}
+      schY={-6.5}
+      pcbX={-12.5}
+      pcbY={4.6}
+      pcbRotation={90}
+    />
+
+    <resistor
+      name="R_BAT_BOT"
+      resistance="10kohm"
+      footprint="0805"
+      schRotation={270}
+      schX={-10.5}
+      schY={-9.5}
+      pcbX={-12.5}
+      pcbY={8.4}
+      pcbRotation={90}
+    />
+
+    <capacitor
+      name="C_BAT_ADC"
+      capacitance="100nF"
+      footprint="0805"
+      schRotation={270}
+      schX={-8.5}
+      schY={-9.5}
+      pcbX={-12.5}
+      pcbY={12.2}
+      pcbRotation={90}
+    />
+
     {/* LED garland low-side MOSFET driver */}
     <resistor
       name="R1"
@@ -391,6 +503,9 @@ export default () => (
     <trace from=".C_CHG_IN > .pin2" to="net.GND" />
     <trace from=".C_CHG_BAT > .pin1" to="net.VBAT" />
     <trace from=".C_CHG_BAT > .pin2" to="net.GND" />
+    <trace from=".R_CHG_LED > .pin1" to=".U_CHG > .VDD" />
+    <trace from=".R_CHG_LED > .pin2" to=".LED_CHG > .anode" />
+    <trace from=".LED_CHG > .cathode" to=".U_CHG > .STAT" />
 
     {/* Power-path load sharing: D1 blocks VUSB backfeed; Q2 drain=VBAT, source=VSYS */}
     <trace from=".D1 > .anode" to="net.VUSB" />
@@ -414,6 +529,23 @@ export default () => (
     <trace from=".C_LDO_IN > .pin2" to="net.GND" />
     <trace from=".C_LDO_OUT > .pin1" to="net.V3V3" />
     <trace from=".C_LDO_OUT > .pin2" to="net.GND" />
+
+    {/* Switched battery voltage sense divider: D2_GPIO2 high enables Q5->Q4, D1_GPIO1 reads VBAT/2 */}
+    <trace from=".Q4 > .source" to="net.VBAT" />
+    <trace from=".R_BAT_PU > .pin1" to=".Q4 > .source" />
+    <trace from=".R_BAT_PU > .pin2" to=".Q4 > .gate" />
+    <trace from=".Q5 > .drain" to=".Q4 > .gate" />
+    <trace from=".Q5 > .source" to="net.GND" />
+    <trace from=".J_XIAO_L > .D2_GPIO2" to="net.BAT_SENSE_EN" />
+    <trace from=".Q5 > .gate" to="net.BAT_SENSE_EN" />
+    <trace from=".R_BAT_EN_PD > .pin1" to=".Q5 > .gate" />
+    <trace from=".R_BAT_EN_PD > .pin2" to="net.GND" />
+    <trace from=".Q4 > .drain" to=".R_BAT_TOP > .pin1" />
+    <trace from=".R_BAT_TOP > .pin2" to=".J_XIAO_L > .D1_GPIO1" />
+    <trace from=".R_BAT_TOP > .pin2" to=".R_BAT_BOT > .pin1" />
+    <trace from=".R_BAT_BOT > .pin2" to="net.GND" />
+    <trace from=".R_BAT_TOP > .pin2" to=".C_BAT_ADC > .pin1" />
+    <trace from=".C_BAT_ADC > .pin2" to="net.GND" />
 
     {/* LED garland driver fed from VSYS through SW2 cutoff switch */}
     <trace from="net.VSYS" to=".SW2 > .pin1" />
