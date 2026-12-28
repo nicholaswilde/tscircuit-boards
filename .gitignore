@@ -33,3 +33,13 @@ yarn-error.log*
 *.lck
 *-backups/
 *.kicad_prl
+
+# Agentic tool indexes & local caches
+.codegraph/
+.serena/
+.rtk/*
+!.rtk/filters.toml
+.agents/*
+!.agents/skills/
+!.agents/rules/
+!.agents/skills_catalog.md

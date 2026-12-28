@@ -22,10 +22,20 @@ tasks:
     cmds:
       - mkdir -p .agents/rules .agents/skills
       - |
-        for rule in "{{.AGY_RULES_DIR}}"/*.md; do
-          [ -e "$rule" ] || continue
-          [ "$(basename "$rule")" = "context-mode-rules.md" ] && continue
-          ln -sfn "$rule" ".agents/rules/$(basename "$rule")"
+        for rule in \
+          caveman-rules.md \
+          codegraph-rules.md \
+          context7-rules.md \
+          fd-rules.md \
+          github-cli-rules.md \
+          no-secrets.md \
+          ponytail-rules.md \
+          ripgrep-rules.md \
+          ripwire-rules.md \
+          rtk-rules.md \
+          serena.md; do
+          [ -e "{{.AGY_RULES_DIR}}/$rule" ] || continue
+          ln -sfn "{{.AGY_RULES_DIR}}/$rule" ".agents/rules/$rule"
         done
 
   setup:

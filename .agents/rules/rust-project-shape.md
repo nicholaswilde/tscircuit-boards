@@ -1,1 +1,0 @@
-/home/nicholas/git/nicholaswilde/agy-config/agy/.gemini/config/rules/rust-project-shape.md
