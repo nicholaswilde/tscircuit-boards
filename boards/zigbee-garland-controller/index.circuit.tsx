@@ -1,3 +1,13 @@
+// ponytail: omit <keepout> because circuit-json-to-kicad sets pads/footprints not_allowed over NPTH holes -> restore once exporter supports pad exemption; clearance enforced in index.test.tsx
+function MountingHole({ name, x, y }: { name: string; x: number; y: number }) {
+  return (
+    <>
+      <hole name={name} diameter="3.2mm" pcbX={x} pcbY={y} />
+      <silkscreencircle radius="3mm" pcbX={x} pcbY={y} strokeWidth="0.15mm" />
+    </>
+  );
+}
+
 export default () => (
   <board
     width="45mm"
@@ -11,6 +21,12 @@ export default () => (
     <net name="GND" isGroundNet />
 
     <silkscreentext text="XIAO USB-C" pcbX={-2} pcbY={15.2} fontSize="1mm" />
+
+    {/* M3 standoff mounting holes (3.2mm NPTH drill, 3.5mm inset -> 38mm x 28mm spacing) */}
+    <MountingHole name="H_TL" x={-19} y={14} />
+    <MountingHole name="H_TR" x={19} y={14} />
+    <MountingHole name="H_BL" x={-19} y={-14} />
+    <MountingHole name="H_BR" x={19} y={-14} />
 
     {/* Battery input (right-angle JST-PH facing left edge) & disconnect switch */}
     <connector
@@ -27,7 +43,7 @@ export default () => (
       schX={-17}
       schY={5}
       pcbX={-15.5}
-      pcbY={9}
+      pcbY={6}
       pcbRotation={-90}
     >
       <footprint insertionDirection="from_bottom" />
@@ -304,7 +320,7 @@ export default () => (
       pinLabels={{ pin1: "gate", pin2: "drain", pin3: "source" }}
       schX={15}
       schY={2.5}
-      pcbX={12}
+      pcbX={8.5}
       pcbY={-9.5}
     />
 
@@ -333,7 +349,7 @@ export default () => (
       schX={16.5}
       schY={6.5}
       pcbX={15.5}
-      pcbY={10.5}
+      pcbY={9}
     />
 
     <connector

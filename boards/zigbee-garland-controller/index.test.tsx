@@ -115,6 +115,81 @@ describe("zigbee-garland-controller board", () => {
     expect(board?.height).toBe(35);
   });
 
+  test("places four M3 non-plated corner mounting holes with 3.5mm edge inset and 6mm standoff clearance", async () => {
+    const { json } = await renderCircuit(<Board />);
+    const expectedCorners = [
+      { x: -19, y: -14 },
+      { x: -19, y: 14 },
+      { x: 19, y: -14 },
+      { x: 19, y: 14 },
+    ];
+    const standoffRadius = 3;
+
+    const holes = json
+      .filter((el) => el.type === "pcb_hole")
+      .sort((a, b) => a.x - b.x || a.y - b.y);
+    expect(holes).toHaveLength(4);
+    for (let i = 0; i < expectedCorners.length; i++) {
+      const hole = holes[i];
+      const expected = expectedCorners[i];
+      expect(hole && expected).toBeTruthy();
+      if (hole && expected) {
+        expect(hole.hole_shape).toBe("circle");
+        if (hole.hole_shape === "circle") {
+          expect(hole.hole_diameter).toBeCloseTo(3.2, 2);
+        }
+        expect(hole.x).toBeCloseTo(expected.x, 2);
+        expect(hole.y).toBeCloseTo(expected.y, 2);
+      }
+    }
+
+    const silkscreenRings = json
+      .filter(
+        (
+          el,
+        ): el is Extract<
+          CircuitJson[number],
+          { type: "pcb_silkscreen_circle" }
+        > => el.type === "pcb_silkscreen_circle",
+      )
+      .sort((a, b) => a.center.x - b.center.x || a.center.y - b.center.y);
+    expect(silkscreenRings).toHaveLength(4);
+    for (let i = 0; i < expectedCorners.length; i++) {
+      const ring = silkscreenRings[i];
+      const expected = expectedCorners[i];
+      expect(ring && expected).toBeTruthy();
+      if (ring && expected) {
+        expect(ring.center.x).toBeCloseTo(expected.x, 2);
+        expect(ring.center.y).toBeCloseTo(expected.y, 2);
+        expect(ring.radius).toBeCloseTo(standoffRadius, 2);
+      }
+    }
+
+    for (const corner of expectedCorners) {
+      for (const el of json) {
+        if (el.type === "pcb_trace") {
+          for (const pt of el.route) {
+            if ("x" in pt && "y" in pt) {
+              expect(
+                Math.hypot(pt.x - corner.x, pt.y - corner.y),
+              ).toBeGreaterThanOrEqual(standoffRadius);
+            }
+          }
+        } else if (el.type === "pcb_via") {
+          expect(
+            Math.hypot(el.x - corner.x, el.y - corner.y),
+          ).toBeGreaterThanOrEqual(standoffRadius);
+        } else if (el.type === "pcb_component") {
+          const halfW = el.width / 2;
+          const halfH = el.height / 2;
+          const dx = Math.max(0, Math.abs(corner.x - el.center.x) - halfW);
+          const dy = Math.max(0, Math.abs(corner.y - el.center.y) - halfH);
+          expect(Math.hypot(dx, dy)).toBeGreaterThanOrEqual(standoffRadius);
+        }
+      }
+    }
+  });
+
   test("contains required BOM components and values", async () => {
     const { components } = await renderCircuit(<Board />);
     const byName = Object.fromEntries(components.map((c) => [c.name, c]));
