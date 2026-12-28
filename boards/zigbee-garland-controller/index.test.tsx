@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { renderCircuit } from "../../test/helpers";
+import boardMeta from "./board.json";
 import Board from "./index.circuit";
 
 type CircuitJson = Awaited<ReturnType<typeof renderCircuit>>["json"];
@@ -113,6 +114,46 @@ describe("zigbee-garland-controller board", () => {
     expect(board).toBeDefined();
     expect(board?.width).toBe(45);
     expect(board?.height).toBe(35);
+  });
+
+  test("renders board title and version on top silkscreen clear of mounting holes", async () => {
+    const { json } = await renderCircuit(<Board />);
+    const texts = json.filter(
+      (
+        el,
+      ): el is Extract<CircuitJson[number], { type: "pcb_silkscreen_text" }> =>
+        el.type === "pcb_silkscreen_text",
+    );
+    const holes = [
+      { x: -19, y: -14 },
+      { x: -19, y: 14 },
+      { x: 19, y: -14 },
+      { x: 19, y: 14 },
+    ];
+    const standoffRadius = 3;
+
+    for (const expectedText of [
+      "Zigbee Garland Controller",
+      `v${boardMeta.version}`,
+    ]) {
+      const match = texts.find(
+        (t) => t.text === expectedText && t.layer === "top",
+      );
+      expect(match).toBeDefined();
+      if (match) {
+        expect(match.font_size).toBeGreaterThanOrEqual(0.8);
+        expect(Math.abs(match.anchor_position.x)).toBeLessThanOrEqual(21);
+        expect(Math.abs(match.anchor_position.y)).toBeLessThanOrEqual(16.5);
+        for (const hole of holes) {
+          expect(
+            Math.hypot(
+              match.anchor_position.x - hole.x,
+              match.anchor_position.y - hole.y,
+            ),
+          ).toBeGreaterThanOrEqual(standoffRadius);
+        }
+      }
+    }
   });
 
   test("places four M3 non-plated corner mounting holes with 3.5mm edge inset and 6mm standoff clearance", async () => {
@@ -242,6 +283,8 @@ describe("zigbee-garland-controller board", () => {
     expect(byName.LED_CHG).toMatchObject({
       ftype: "simple_led",
       color: "orange",
+      manufacturer_part_number: "LTST-C170KFKT",
+      supplier_part_numbers: { jlcpcb: ["C284931"] },
     });
 
     // Power-path load sharing (silicon diode + P-MOSFET)
@@ -329,7 +372,11 @@ describe("zigbee-garland-controller board", () => {
       ftype: "simple_resistor",
       resistance: 4.7,
     });
-    expect(byName.Q1).toMatchObject({ ftype: "simple_mosfet" });
+    expect(byName.Q1).toMatchObject({
+      ftype: "simple_mosfet",
+      manufacturer_part_number: "AO3400A",
+      supplier_part_numbers: { jlcpcb: ["C20917"] },
+    });
     expect(byName.SW2).toMatchObject({
       ftype: "simple_switch",
       manufacturer_part_number: "SK12D07VG4",
@@ -342,7 +389,7 @@ describe("zigbee-garland-controller board", () => {
     });
   });
 
-  test("orients J_BAT JST-PH connector side-entry from left edge with 3D model", async () => {
+  test("orients J_BAT JST-PH connector side-entry from left edge as DNP", async () => {
     const { json, components } = await renderCircuit(<Board />);
     const jBat = components.find((c) => c.name === "J_BAT");
     expect(jBat).toBeDefined();
@@ -355,6 +402,7 @@ describe("zigbee-garland-controller board", () => {
     expect(pcbComp?.type).toBe("pcb_component");
     if (pcbComp?.type === "pcb_component") {
       expect(pcbComp.insertion_direction).toBe("from_left");
+      expect(pcbComp.do_not_place).toBe(true);
     }
 
     const cadComp = json.find(
@@ -362,18 +410,10 @@ describe("zigbee-garland-controller board", () => {
         el.type === "cad_component" &&
         el.source_component_id === jBat?.source_component_id,
     );
-    expect(cadComp?.type).toBe("cad_component");
-    if (cadComp?.type === "cad_component") {
-      expect(cadComp.model_step_url).toContain(
-        "JST_PH_S2B-PH-K_1x02_P2.00mm_Horizontal.step",
-      );
-      expect(cadComp.model_wrl_url).toContain(
-        "JST_PH_S2B-PH-K_1x02_P2.00mm_Horizontal.wrl",
-      );
-    }
+    expect(cadComp).toBeUndefined();
   });
 
-  test("orients J_LED screw terminal side-entry from right edge at 3.5mm pitch with 3D model", async () => {
+  test("orients J_LED screw terminal side-entry from right edge at 3.5mm pitch as DNP", async () => {
     const { json, components } = await renderCircuit(<Board />);
     const jLed = components.find((c) => c.name === "J_LED");
     expect(jLed).toBeDefined();
@@ -386,6 +426,7 @@ describe("zigbee-garland-controller board", () => {
     expect(pcbComp?.type).toBe("pcb_component");
     if (pcbComp?.type === "pcb_component") {
       expect(pcbComp.insertion_direction).toBe("from_right");
+      expect(pcbComp.do_not_place).toBe(true);
     }
 
     const cadComp = json.find(
@@ -393,15 +434,7 @@ describe("zigbee-garland-controller board", () => {
         el.type === "cad_component" &&
         el.source_component_id === jLed?.source_component_id,
     );
-    expect(cadComp?.type).toBe("cad_component");
-    if (cadComp?.type === "cad_component") {
-      expect(cadComp.model_step_url).toContain(
-        "TerminalBlock_Phoenix_PT-1,5-2-3.5-H_1x02_P3.50mm_Horizontal.step",
-      );
-      expect(cadComp.model_wrl_url).toContain(
-        "TerminalBlock_Phoenix_PT-1,5-2-3.5-H_1x02_P3.50mm_Horizontal.wrl",
-      );
-    }
+    expect(cadComp).toBeUndefined();
 
     const pads = getHeaderPads(json, "J_LED");
     expect(pads).toHaveLength(2);
@@ -414,7 +447,7 @@ describe("zigbee-garland-controller board", () => {
     }
   });
 
-  test("places SW2 right-angle LED cutoff slide switch along bottom edge at 2.0mm pitch with 3D model", async () => {
+  test("places SW2 right-angle LED cutoff slide switch along bottom edge at 2.0mm pitch as DNP", async () => {
     const { json, components } = await renderCircuit(<Board />);
     const sw2 = components.find((c) => c.name === "SW2");
     expect(sw2).toBeDefined();
@@ -427,6 +460,7 @@ describe("zigbee-garland-controller board", () => {
     expect(pcbComp?.type).toBe("pcb_component");
     if (pcbComp?.type === "pcb_component") {
       expect(pcbComp.insertion_direction).toBe("from_above");
+      expect(pcbComp.do_not_place).toBe(true);
     }
 
     const cadComp = json.find(
@@ -434,15 +468,7 @@ describe("zigbee-garland-controller board", () => {
         el.type === "cad_component" &&
         el.source_component_id === sw2?.source_component_id,
     );
-    expect(cadComp?.type).toBe("cad_component");
-    if (cadComp?.type === "cad_component") {
-      expect(cadComp.model_step_url).toContain(
-        "SW_Slide_SPDT_Angled_CK_OS102011MA1Q.step",
-      );
-      expect(cadComp.model_wrl_url).toContain(
-        "SW_Slide_SPDT_Angled_CK_OS102011MA1Q.wrl",
-      );
-    }
+    expect(cadComp).toBeUndefined();
 
     const pads = getHeaderPads(json, "SW2");
     expect(pads).toHaveLength(3);
@@ -458,26 +484,27 @@ describe("zigbee-garland-controller board", () => {
     }
   });
 
-  test("places XIAO female headers at 15.24mm row spacing and 2.54mm pitch with 3D models", async () => {
+  test("places XIAO female headers at 15.24mm row spacing and 2.54mm pitch as DNP", async () => {
     const { json, components } = await renderCircuit(<Board />);
 
     for (const name of ["J_XIAO_L", "J_XIAO_R"]) {
       const header = components.find((c) => c.name === name);
       expect(header).toBeDefined();
+      const pcbComp = json.find(
+        (el) =>
+          el.type === "pcb_component" &&
+          el.source_component_id === header?.source_component_id,
+      );
+      expect(pcbComp?.type).toBe("pcb_component");
+      if (pcbComp?.type === "pcb_component") {
+        expect(pcbComp.do_not_place).toBe(true);
+      }
       const cadComp = json.find(
         (el) =>
           el.type === "cad_component" &&
           el.source_component_id === header?.source_component_id,
       );
-      expect(cadComp?.type).toBe("cad_component");
-      if (cadComp?.type === "cad_component") {
-        expect(cadComp.model_step_url).toContain(
-          "PinSocket_1x07_P2.54mm_Vertical.step",
-        );
-        expect(cadComp.model_wrl_url).toContain(
-          "PinSocket_1x07_P2.54mm_Vertical.wrl",
-        );
-      }
+      expect(cadComp).toBeUndefined();
     }
 
     const leftPads = getHeaderPads(json, "J_XIAO_L");
@@ -504,6 +531,49 @@ describe("zigbee-garland-controller board", () => {
       if (lPad && rPad) {
         expect(rPad.x - lPad.x).toBeCloseTo(15.24, 2);
         expect(Math.abs(rPad.y - lPad.y)).toBeLessThan(0.01);
+      }
+    }
+  });
+
+  test("populates only SMT components (marks all THT parts DNP for Grid Proto)", async () => {
+    const { json, components } = await renderCircuit(<Board />);
+    const dnpNames = new Set([
+      "J_BAT",
+      "SW1",
+      "J_XIAO_L",
+      "J_XIAO_R",
+      "SW2",
+      "J_LED",
+    ]);
+    const pcbBySource = new Map(
+      json
+        .filter((el) => el.type === "pcb_component")
+        .map((el) => [el.source_component_id, el]),
+    );
+    const platedHoleCompIds = new Set(
+      json
+        .filter((el) => el.type === "pcb_plated_hole")
+        .map((el) => el.pcb_component_id),
+    );
+
+    for (const name of dnpNames) {
+      const comp = components.find((c) => c.name === name);
+      expect(comp).toBeDefined();
+      const pcbComp = comp
+        ? pcbBySource.get(comp.source_component_id)
+        : undefined;
+      expect(pcbComp?.do_not_place).toBe(true);
+    }
+
+    const q1 = components.find((c) => c.name === "Q1");
+    expect(q1).toBeDefined();
+    const q1Pcb = q1 ? pcbBySource.get(q1.source_component_id) : undefined;
+    expect(q1Pcb?.do_not_place).toBe(false);
+    expect(q1Pcb && platedHoleCompIds.has(q1Pcb.pcb_component_id)).toBe(false);
+
+    for (const pcbComp of pcbBySource.values()) {
+      if (!pcbComp.do_not_place) {
+        expect(platedHoleCompIds.has(pcbComp.pcb_component_id)).toBe(false);
       }
     }
   });

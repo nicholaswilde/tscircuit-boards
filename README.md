@@ -1,6 +1,7 @@
-# :electric_plug: tscircuit-boards
+# :electric_plug: tscircuit Boards :zap:
 
 [![ci](https://img.shields.io/github/actions/workflow/status/nicholaswilde/tscircuit-boards/ci.yml?label=ci&style=for-the-badge&branch=main&logo=github-actions)](https://github.com/nicholaswilde/tscircuit-boards/actions/workflows/ci.yml)
+[![Coveralls](https://img.shields.io/coveralls/github/nicholaswilde/tscircuit-boards/main?style=for-the-badge&logo=coveralls)](https://coveralls.io/github/nicholaswilde/tscircuit-boards?branch=main)
 [![task](https://img.shields.io/badge/Task-Enabled-brightgreen?style=for-the-badge&logo=task&logoColor=white)](https://taskfile.dev/#/)
 [![license](https://img.shields.io/badge/License-Apache%202.0-blue?style=for-the-badge)](LICENSE)
 
@@ -17,6 +18,7 @@ TDD-driven PCB and schematic designs built with [tscircuit](https://tscircuit.co
 
 ```text
 boards/<board-name>/
+  board.json          # Per-board release manifest (name, semver version, description)
   index.circuit.tsx   # Board entrypoint
   index.test.tsx      # Board dimensions, BOM, net, and DRC specs
 lib/                  # Reusable subcircuits and colocated *.test.tsx
@@ -74,29 +76,39 @@ task dev BOARD=example-led
 | Board                                                            | Size        | Description                                                                          |
 | :--------------------------------------------------------------- | :---------- | :----------------------------------------------------------------------------------- |
 | [`example-led`](boards/example-led/)                             | 20mm × 15mm | Minimal LED + 330 Ω resistor example with `ngspice` bias verification                |
-| [`zigbee-garland-controller`](boards/zigbee-garland-controller/) | 45mm × 35mm | Battery-powered Seeed Studio XIAO ESP32-C6 + IRLZ44N low-side LED garland controller |
+| [`zigbee-garland-controller`](boards/zigbee-garland-controller/) | 45mm × 35mm | Battery-powered Seeed Studio XIAO ESP32-C6 + AO3400A low-side LED garland controller |
 
 ## :test_tube: Tasks
 
-| Task                              | Description                                                                    |
-| :-------------------------------- | :----------------------------------------------------------------------------- |
-| `task setup`                      | Install Bun dependencies, sync `.agents/rules/`, and install `tscircuit` skill |
-| `task new BOARD=<name>`           | Scaffold a new board with a Biome-clean failing TDD test                       |
-| `task dev` / `task serve`         | Start local live preview server (`[BOARD=<name>] [PORT=<port>]`)               |
-| `task lint`                       | Run Biome linter and formatter checks                                          |
-| `task lint:fix`                   | Auto-fix Biome lint, format, and import-sorting issues                         |
-| `task typecheck`                  | Run TypeScript typechecking (`tsc --noEmit`)                                   |
-| `task test`                       | Run all board and library tests                                                |
-| `task test:board [BOARD=<name>]`  | Run tests for a single board (defaults to `BOARD` in `.env`)                   |
-| `task test:watch [BOARD=<name>]`  | Run tests in watch mode for TDD loops                                          |
-| `task sim`                        | Run offline `ngspice` analog simulation verification tests                     |
-| `task build`                      | Build all boards in `boards/`                                                  |
-| `task build:board [BOARD=<name>]` | Build a single board with preview images                                       |
-| `task debug:route [BOARD=<name>]` | Dump autorouter debug output for a single board                                |
-| `task drc [BOARD=<name>]`         | Run KiCad DRC on an exported board (requires `kicad-cli`)                      |
-| `task verify [BOARD=<name>]`      | Full gate: `lint` -> `typecheck` -> `test:board` -> `build:board` -> `drc`     |
-| `task snapshot`                   | Verify visual regression snapshots                                             |
-| `task snapshot:update`            | Update visual regression snapshot baselines                                    |
+Requires [Task](https://taskfile.dev/) and [Bun](https://bun.sh/):
+
+```bash
+task setup              # Install Bun dependencies, sync .agents/rules/, and install tscircuit skill
+task new BOARD=<name>   # Scaffold a new board with a Biome-clean failing TDD test
+task dev                # Start local live preview server on PORT (alias: task serve)
+task lint               # Run Biome linter and formatter checks
+task lint:fix           # Auto-fix Biome lint, format, and import-sorting issues
+task typecheck          # Run TypeScript typechecking (tsc --noEmit)
+task test               # Run all board and library tests
+task test:board         # Run tests for a single board
+task test:watch         # Run tests in watch mode for TDD loops
+task sim                # Run offline ngspice analog simulation verification tests
+task build              # Build all boards in boards/
+task build:board        # Build a single board with preview images
+task debug:route        # Dump autorouter debug output for a single board
+task drc                # Run KiCad DRC on an exported board (requires kicad-cli)
+task verify             # Full gate: lint -> typecheck -> test:board -> build:board -> drc
+task snapshot           # Verify visual regression snapshots
+task snapshot:update    # Update visual regression snapshot baselines
+task release            # Bump board.json, verify, tag <board>/v<ver>, and push atomically (BUMP=)
+task release:summary    # Generate per-board release notes and update GitHub release in-place
+task coverage           # Run tests and print coverage summary
+task coverage:report    # Run tests and generate coverage/lcov.info for Coveralls
+task coverage:upload    # Upload coverage/lcov.info to Coveralls (local token required)
+task clean              # Remove build and coverage artifacts
+```
+
+Single-board tasks default to `BOARD` (and `PORT` for `task dev`) from `.env`; override inline with `BOARD=<name>`, `PORT=<port>`, or `BUMP=patch|minor|major|<ver>`.
 
 ## :handshake: Contributing
 

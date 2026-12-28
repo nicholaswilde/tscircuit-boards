@@ -1,0 +1,5 @@
+{
+  "name": "zigbee-garland-controller",
+  "version": "0.1.0",
+  "description": "Battery-powered Seeed Studio XIAO ESP32-C6 + AO3400A low-side LED garland controller"
+}

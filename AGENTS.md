@@ -161,9 +161,11 @@ NEVER commit or stage sensitive credentials or secrets:
 ## Repo Structure
 
 - Place each board in `boards/<board-name>/index.circuit.tsx`.
+- Place per-board release metadata in `boards/<board-name>/board.json` (`name`, semver `version`, `description`).
 - Place board specs in `boards/<board-name>/index.test.tsx`.
 - Place reusable subcircuits in `lib/` with colocated `*.test.tsx` files.
 - Prefer standard SMD footprints (`0603`, `0805`, `soic8`) or explicit `jlcpcb:C...` / `kicad:...` references.
+- **Quotes & BOMs (`tsci quote` / `circuithub`)**: Default to offline estimates at minimum quantities (`bunx tsci quote estimate boards/<board>/index.circuit.tsx --quantity 5 --assembled 2` for JLCPCB; `--circuithub --quantity 1` for CircuitHub) unless user asks otherwise; use `circuithub` skill (and `dist/boards/<board>/index/kicad/`) for live quotes, BOM inspection, and part sourcing.
 - **Default Board (`.env`)**: When user asks to update, inspect, test, or build a board without naming one, read `BOARD` from root `.env` (extract `BOARD=` only; never print unrelated keys or commit `.env`) and target `boards/<BOARD>/`. If `.env` or `BOARD` is unset, ask user once and remember chosen board for remainder of conversation.
 
 ## Workflow (Red -> Green -> Refactor)

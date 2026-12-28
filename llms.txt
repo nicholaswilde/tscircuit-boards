@@ -1,0 +1,57 @@
+# tscircuit-boards
+
+> TDD-driven PCB and schematic megarepo built with tscircuit, Bun, @tscircuit/checks, local ngspice, Biome, go-task, KiCad 9 DRC, Coveralls coverage, and independent per-board GitHub Releases.
+
+`tscircuit-boards` stores independently versioned hardware boards under `boards/<board-name>/` with shared subcircuits in `lib/`, a shared test/DRC/simulation harness in `test/`, and task automation in `Taskfile.yml`. Every board ships its own `board.json` manifest and cuts isolated releases via `<board>/v<semver>` tags with full fabrication artifacts and KiCad 9 DRC validation.
+
+## Documentation
+
+- [README.md](README.md): Project overview, badges, quick start, TDD workflow, board catalog, and task reference.
+- [AGENTS.md](AGENTS.md): Repository conventions, `.env` default board rule, TDD board workflow, and agentic tool guidelines.
+- [llms-full.txt](llms-full.txt): Single-file consolidated documentation, board specs, harness APIs, task reference, and release pipeline details.
+- [Skills Catalog](.agents/skills_catalog.md): Index of repository-scoped agent skills and their associated commands.
+
+## Boards
+
+- [example-led Circuit](boards/example-led/index.circuit.tsx): Minimal 20mm x 15mm LED and 330 ohm resistor example board.
+- [example-led Tests](boards/example-led/index.test.tsx): Dimension, BOM, trace, DRC, and 5V `ngspice` bias verification specs for `example-led`.
+- [example-led Manifest](boards/example-led/board.json): Per-board release metadata (`name`, semver `version`, `description`) for `example-led`.
+- [zigbee-garland-controller Circuit](boards/zigbee-garland-controller/index.circuit.tsx): 45mm x 35mm battery-powered Seeed Studio XIAO ESP32-C6 + AO3400A low-side LED garland controller.
+- [zigbee-garland-controller Tests](boards/zigbee-garland-controller/index.test.tsx): Dimension, M3 mounting hole, BOM, connector orientation, net, rail isolation, and DRC specs.
+- [zigbee-garland-controller Manifest](boards/zigbee-garland-controller/board.json): Per-board release metadata for `zigbee-garland-controller`.
+
+## Testing & Simulation
+
+- [test/helpers.ts](test/helpers.ts): Shared `renderCircuit` and `simulateBoard` harness integrating `@tscircuit/checks`, local KiCad footprints, and `ngspice`.
+- [test/kicad.ts](test/kicad.ts): Local KiCad footprint resolver with `kicad-mod-cache` CDN fallback and path traversal protection.
+- [test/kicad.test.ts](test/kicad.test.ts): Unit tests for footprint normalization, local KiCad lookup, and CDN fallback.
+- [test/ngspice.ts](test/ngspice.ts): Offline `ngspice` SPICE engine adapter and ASCII rawfile parser (`isNgspiceAvailable`, `parseAsciiRaw`, `createLocalNgspiceEngine`).
+- [test/ngspice.test.ts](test/ngspice.test.ts): Unit tests for `ngspice` availability, rawfile parsing, and invalid netlist rejection.
+- [test/boards-manifest.test.ts](test/boards-manifest.test.ts): Validation test ensuring every board directory has a valid `board.json` manifest matching directory name and semver.
+
+## Build, CI & Release Automation
+
+- [Taskfile.yml](Taskfile.yml): Task runner covering setup, scaffolding, preview server, lint, typecheck, tests, simulation, build, DRC, snapshots, coverage, and releases.
+- [package.json](package.json): Bun/Node dependencies (`tscircuit`, `@tscircuit/core`, `@tscircuit/checks`, `@tscircuit/ngspice-spice-engine`, `@biomejs/biome`, TypeScript).
+- [tscircuit.config.json](tscircuit.config.json): Project entrypoint, board discovery glob, snapshot directory (`__snapshots__`), and default build outputs.
+- [biome.json](biome.json): Biome formatter, linter, and import-sorting configuration.
+- [tsconfig.json](tsconfig.json): TypeScript compiler configuration with `react-jsx`, strict mode, `resolveJsonModule`, and `tscircuit`/`bun` types.
+- [scripts/release.sh](scripts/release.sh): Per-board release script supporting `--dry-run`, semver bumps, `task verify`, `board.json` update, annotated tagging, and atomic push.
+- [scripts/release_summary.py](scripts/release_summary.py): Scoped release notes generator (`boards/<board>` + `lib/`) with ref deduplication, `--thanks`, and in-place GitHub release updates.
+- [scripts/test_release_summary.py](scripts/test_release_summary.py): Stdlib `unittest` suite covering tag inference, range resolution, categorization, refs, and special thanks.
+- [CI Workflow](.github/workflows/ci.yml): PR and `main` checks running Biome, `tsc`, Bun tests with LCOV Coveralls upload, `tsci build`, and containerized KiCad 9 DRC.
+- [Release Workflow](.github/workflows/release.yml): Tag-triggered (`*/v*`) per-board validation, KiCad 9 DRC, fab artifact export from `circuit.json`, checksums, and draft-to-publish release flow.
+
+## Agent Skills
+
+- [tscircuit Skill](.agents/skills/tscircuit/SKILL.md): Circuit creation, editing, layout, routing, DRC debugging, and fabrication export guidance for tscircuit.
+- [release Skill](.agents/skills/release/SKILL.md): `/release` workflow for cutting independent per-board releases via `task release` and `scripts/release.sh`.
+- [release-summary Skill](.agents/skills/release-summary/SKILL.md): `/release-summary` workflow for generating scoped per-board release notes via `scripts/release_summary.py`.
+
+## Optional
+
+- [LICENSE](LICENSE): Apache License 2.0.
+- [.env.example](.env.example): Example local defaults for `BOARD`, `PORT`, and optional `COVERALLS_REPO_TOKEN`.
+- [.github/CODEOWNERS](.github/CODEOWNERS): Repository code ownership configuration.
+- [.github/FUNDING.yml](.github/FUNDING.yml): GitHub Sponsors configuration.
+- [__snapshots__/](__snapshots__/): Committed SVG visual regression baselines for `tsci snapshot`.

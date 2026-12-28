@@ -1,0 +1,5 @@
+{
+  "name": "example-led",
+  "version": "0.1.0",
+  "description": "Minimal LED + 330 ohm resistor example with ngspice bias verification"
+}

@@ -1,3 +1,5 @@
+import boardMeta from "./board.json";
+
 // ponytail: omit <keepout> because circuit-json-to-kicad sets pads/footprints not_allowed over NPTH holes -> restore once exporter supports pad exemption; clearance enforced in index.test.tsx
 function MountingHole({ name, x, y }: { name: string; x: number; y: number }) {
   return (
@@ -22,6 +24,18 @@ export default () => (
     <net name="BAT_SENSE_EN" />
 
     <silkscreentext text="XIAO USB-C" pcbX={-2} pcbY={15.2} fontSize="1mm" />
+    <silkscreentext
+      text="Zigbee Garland Controller"
+      pcbX={5.5}
+      pcbY={-13.8}
+      fontSize="0.9mm"
+    />
+    <silkscreentext
+      text={`v${boardMeta.version}`}
+      pcbX={5.5}
+      pcbY={-15.4}
+      fontSize="0.9mm"
+    />
 
     {/* M3 standoff mounting holes (3.2mm NPTH drill, 3.5mm inset -> 38mm x 28mm spacing) */}
     <MountingHole name="H_TL" x={-19} y={14} />
@@ -46,6 +60,7 @@ export default () => (
       pcbX={-15.5}
       pcbY={6}
       pcbRotation={-90}
+      doNotPlace
     >
       <footprint insertionDirection="from_bottom" />
     </connector>
@@ -60,6 +75,7 @@ export default () => (
       pcbX={-18}
       pcbY={-6.5}
       pcbRotation={90}
+      doNotPlace
     />
 
     {/* Removable 2x(1x7) female headers for Seeed Studio XIAO ESP32-C6 (15.24mm row spacing) */}
@@ -84,6 +100,7 @@ export default () => (
       schY={3}
       pcbX={-9.62}
       pcbY={12.12}
+      doNotPlace
     />
 
     <pinheader
@@ -107,6 +124,7 @@ export default () => (
       schY={3}
       pcbX={5.62}
       pcbY={12.12}
+      doNotPlace
     />
 
     {/* Onboard LiPo charger (MCP73831T-2ACI/OT, ~213mA with 4.7k PROG) */}
@@ -187,7 +205,10 @@ export default () => (
     <led
       name="LED_CHG"
       color="orange"
+      manufacturerPartNumber="LTST-C170KFKT"
+      supplierPartNumbers={{ jlcpcb: ["C284931"] }}
       footprint="0805"
+      pinLabels={{ pin1: "cathode", pin2: "anode" }}
       schRotation={270}
       schX={-2}
       schY={6.5}
@@ -425,11 +446,12 @@ export default () => (
 
     <mosfet
       name="Q1"
-      manufacturerPartNumber="IRLZ44N"
+      manufacturerPartNumber="AO3400A"
+      supplierPartNumbers={{ jlcpcb: ["C20917"] }}
       channelType="n"
       mosfetMode="enhancement"
-      footprint="to220_3"
-      pinLabels={{ pin1: "gate", pin2: "drain", pin3: "source" }}
+      footprint="sot23"
+      pinLabels={{ pin1: "gate", pin2: "source", pin3: "drain" }}
       schX={15}
       schY={2.5}
       pcbX={8.5}
@@ -446,6 +468,7 @@ export default () => (
       schY={7.5}
       pcbX={-11.5}
       pcbY={-10.75}
+      doNotPlace
     >
       <footprint
         insertionDirection="from_above"
@@ -478,6 +501,7 @@ export default () => (
       pcbX={17}
       pcbY={0.5}
       pcbRotation={90}
+      doNotPlace
     >
       <footprint insertionDirection="from_bottom" />
     </connector>

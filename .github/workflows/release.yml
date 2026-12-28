@@ -1,0 +1,297 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "*/v[0-9]+.[0-9]+.[0-9]+"
+      - "*/v[0-9]+.[0-9]+.[0-9]+-*"
+  workflow_dispatch:
+    inputs:
+      board:
+        description: "Board directory name under boards/ (e.g. zigbee-garland-controller)"
+        required: true
+        type: string
+      version:
+        description: "Version for dry-run build (e.g. 0.0.0-test)"
+        required: false
+        default: "0.0.0-test"
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate-and-build:
+    name: Validate, Build & Package Board
+    runs-on: ubuntu-latest
+    outputs:
+      board: ${{ steps.meta.outputs.board }}
+      version: ${{ steps.meta.outputs.version }}
+      tag: ${{ steps.meta.outputs.tag }}
+      prerelease: ${{ steps.meta.outputs.prerelease }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Parse and validate release metadata
+        id: meta
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            BOARD="${{ inputs.board }}"
+            VERSION="${{ inputs.version }}"
+            TAG="${BOARD}/v${VERSION}"
+          else
+            TAG="${GITHUB_REF_NAME}"
+            BOARD="${TAG%/v*}"
+            VERSION="${TAG##*/v}"
+          fi
+
+          if [ -z "$BOARD" ] || [ -z "$VERSION" ] || [ "$BOARD" = "$TAG" ]; then
+            echo "Invalid release tag format: ${TAG}. Expected <board>/v<semver>."
+            exit 1
+          fi
+
+          if [ ! -f "boards/${BOARD}/index.circuit.tsx" ]; then
+            echo "Board entrypoint not found: boards/${BOARD}/index.circuit.tsx"
+            exit 1
+          fi
+
+          if [ ! -f "boards/${BOARD}/board.json" ]; then
+            echo "Board manifest not found: boards/${BOARD}/board.json"
+            exit 1
+          fi
+
+          MANIFEST_NAME="$(jq -r '.name' "boards/${BOARD}/board.json")"
+          MANIFEST_VERSION="$(jq -r '.version' "boards/${BOARD}/board.json")"
+
+          if [ "$MANIFEST_NAME" != "$BOARD" ]; then
+            echo "board.json name (${MANIFEST_NAME}) does not match board directory (${BOARD})."
+            exit 1
+          fi
+
+          if [ "${{ github.event_name }}" != "workflow_dispatch" ] && [ "$MANIFEST_VERSION" != "$VERSION" ]; then
+            echo "Tag version (${VERSION}) does not match boards/${BOARD}/board.json version (${MANIFEST_VERSION})."
+            exit 1
+          fi
+
+          if [[ "$VERSION" == *-* ]]; then
+            PRERELEASE="true"
+          else
+            PRERELEASE="false"
+          fi
+
+          echo "board=${BOARD}" >> "$GITHUB_OUTPUT"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "prerelease=${PRERELEASE}" >> "$GITHUB_OUTPUT"
+          echo "Releasing ${BOARD} v${VERSION} (tag: ${TAG}, prerelease: ${PRERELEASE})"
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Lint & Format
+        run: bunx biome check .
+
+      - name: Typecheck
+        run: bunx tsc --noEmit
+
+      - name: Install ngspice
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ngspice
+
+      - name: Run board and shared tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          BOARD="${{ steps.meta.outputs.board }}"
+          TARGETS=("test" "boards/${BOARD}/index.test.tsx")
+          while IFS= read -r lib_test; do
+            TARGETS+=("$lib_test")
+          done < <(find lib -type f \( -name '*.test.ts' -o -name '*.test.tsx' \) | sort)
+          bun test "${TARGETS[@]}"
+
+      - name: Build board with previews and KiCad project
+        shell: bash
+        run: |
+          set -euo pipefail
+          BOARD="${{ steps.meta.outputs.board }}"
+          bunx tsci build "boards/${BOARD}/index.circuit.tsx" --preview-images --pngs
+
+      - name: Run KiCad DRC
+        shell: bash
+        run: |
+          set -euo pipefail
+          BOARD="${{ steps.meta.outputs.board }}"
+          REL="boards/${BOARD}/index/kicad/index.kicad_pcb"
+          if [ ! -f "dist/${REL}" ]; then
+            echo "Exported KiCad PCB not found: dist/${REL}"
+            exit 1
+          fi
+          docker run --rm -v "${{ github.workspace }}/dist:/dist:ro" kicad/kicad:9.0 \
+            sh -c 'kicad-cli pcb drc --exit-code-violations --severity-error --output /tmp/drc.rpt "/dist/$1"; rc=$?; cat /tmp/drc.rpt || true; exit $rc' _ "$REL"
+
+      - name: Export and package release assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          BOARD="${{ steps.meta.outputs.board }}"
+          VERSION="${{ steps.meta.outputs.version }}"
+          DIST_DIR="dist/boards/${BOARD}/index"
+          CIRCUIT_JSON="${DIST_DIR}/circuit.json"
+          OUT_DIR="release-assets"
+
+          if [ ! -f "$CIRCUIT_JSON" ]; then
+            echo "Missing built circuit.json: ${CIRCUIT_JSON}"
+            exit 1
+          fi
+
+          rm -rf "$OUT_DIR"
+          mkdir -p "$OUT_DIR"
+
+          bunx tsci export -f gerbers "$CIRCUIT_JSON" -o "${OUT_DIR}/${BOARD}-v${VERSION}-gerbers.zip"
+          bunx tsci export -f kicad_zip "$CIRCUIT_JSON" -o "${OUT_DIR}/${BOARD}-v${VERSION}-kicad.zip"
+          bunx tsci export -f step "$CIRCUIT_JSON" -o "${OUT_DIR}/${BOARD}-v${VERSION}.step"
+          bunx tsci export -f schematic-pdf "$CIRCUIT_JSON" -o "${OUT_DIR}/${BOARD}-v${VERSION}-schematic.pdf"
+          cp "$CIRCUIT_JSON" "${OUT_DIR}/${BOARD}-v${VERSION}-circuit.json"
+
+          for required_preview in pcb.svg schematic.svg 3d.png; do
+            if [ ! -f "${DIST_DIR}/${required_preview}" ]; then
+              echo "Missing required preview image: ${DIST_DIR}/${required_preview}"
+              exit 1
+            fi
+            cp "${DIST_DIR}/${required_preview}" "${OUT_DIR}/${BOARD}-v${VERSION}-${required_preview}"
+          done
+
+          for optional_preview in pcb.png schematic.png; do
+            if [ -f "${DIST_DIR}/${optional_preview}" ]; then
+              cp "${DIST_DIR}/${optional_preview}" "${OUT_DIR}/${BOARD}-v${VERSION}-${optional_preview}"
+            fi
+          done
+
+          cp LICENSE "${OUT_DIR}/LICENSE"
+          if [ -f "boards/${BOARD}/README.md" ]; then
+            cp "boards/${BOARD}/README.md" "${OUT_DIR}/README.md"
+          else
+            cp README.md "${OUT_DIR}/README.md"
+          fi
+
+          BUNDLE_ROOT="$(mktemp -d)"
+          trap 'rm -rf "$BUNDLE_ROOT"' EXIT
+          BUNDLE_DIR="${BUNDLE_ROOT}/${BOARD}-v${VERSION}"
+          mkdir -p "${BUNDLE_DIR}/previews"
+
+          cp "${OUT_DIR}/${BOARD}-v${VERSION}-gerbers.zip" "${BUNDLE_DIR}/gerbers.zip"
+          cp "${OUT_DIR}/${BOARD}-v${VERSION}-kicad.zip" "${BUNDLE_DIR}/kicad.zip"
+          cp "${OUT_DIR}/${BOARD}-v${VERSION}.step" "${BUNDLE_DIR}/${BOARD}.step"
+          cp "${OUT_DIR}/${BOARD}-v${VERSION}-schematic.pdf" "${BUNDLE_DIR}/schematic.pdf"
+          cp "${OUT_DIR}/${BOARD}-v${VERSION}-circuit.json" "${BUNDLE_DIR}/circuit.json"
+          cp "${OUT_DIR}/LICENSE" "${BUNDLE_DIR}/LICENSE"
+          cp "${OUT_DIR}/README.md" "${BUNDLE_DIR}/README.md"
+
+          for preview in pcb.svg schematic.svg 3d.png pcb.png schematic.png; do
+            if [ -f "${OUT_DIR}/${BOARD}-v${VERSION}-${preview}" ]; then
+              cp "${OUT_DIR}/${BOARD}-v${VERSION}-${preview}" "${BUNDLE_DIR}/previews/${preview}"
+            fi
+          done
+
+          (cd "$BUNDLE_ROOT" && zip -r "${GITHUB_WORKSPACE}/${OUT_DIR}/${BOARD}-v${VERSION}.zip" "${BOARD}-v${VERSION}")
+
+          (cd "$OUT_DIR" && sha256sum -- * | sort -k2 > SHA256SUMS && sha256sum -c SHA256SUMS)
+
+      - name: Generate release notes
+        shell: bash
+        run: |
+          set -euo pipefail
+          BOARD="${{ steps.meta.outputs.board }}"
+          TAG="${{ steps.meta.outputs.tag }}"
+          python3 scripts/release_summary.py --board "$BOARD" "$TAG" --dry-run --output release-notes.md
+
+      - name: Upload release assets artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-assets
+          path: release-assets/
+          retention-days: 7
+
+      - name: Upload release notes artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-notes
+          path: release-notes.md
+          retention-days: 7
+
+  publish-release:
+    name: Publish GitHub Release
+    needs: [validate-and-build]
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download release assets
+        uses: actions/download-artifact@v4
+        with:
+          name: release-assets
+          path: release-assets/
+
+      - name: Download release notes
+        uses: actions/download-artifact@v4
+        with:
+          name: release-notes
+          path: .
+
+      - name: Create or update draft release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          BOARD="${{ needs.validate-and-build.outputs.board }}"
+          VERSION="${{ needs.validate-and-build.outputs.version }}"
+          TAG="${{ needs.validate-and-build.outputs.tag }}"
+          PRERELEASE="${{ needs.validate-and-build.outputs.prerelease }}"
+          TITLE="${BOARD} v${VERSION}"
+
+          if gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            gh release upload "$TAG" release-assets/* --clobber --repo "${{ github.repository }}"
+            gh release edit "$TAG" \
+              --title "$TITLE" \
+              --notes-file release-notes.md \
+              --draft \
+              --latest=false \
+              --prerelease="$PRERELEASE" \
+              --repo "${{ github.repository }}"
+          else
+            CREATE_ARGS=(
+              "$TAG"
+              release-assets/*
+              --draft
+              --latest=false
+              --verify-tag
+              --title "$TITLE"
+              --notes-file release-notes.md
+              --repo "${{ github.repository }}"
+            )
+            if [ "$PRERELEASE" = "true" ]; then
+              CREATE_ARGS+=(--prerelease)
+            fi
+            gh release create "${CREATE_ARGS[@]}"
+          fi
+
+      - name: Publish GitHub release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release edit "${{ needs.validate-and-build.outputs.tag }}" \
+            --draft=false \
+            --latest=false \
+            --prerelease="${{ needs.validate-and-build.outputs.prerelease }}" \
+            --repo "${{ github.repository }}"

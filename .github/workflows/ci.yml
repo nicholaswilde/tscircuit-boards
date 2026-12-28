@@ -11,6 +11,9 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
   build-and-test:
     name: Typecheck, Test & Build
@@ -34,8 +37,15 @@ jobs:
       - name: Install ngspice
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ngspice
 
-      - name: Run TDD & @tscircuit/checks tests
-        run: bun test
+      - name: Run TDD & @tscircuit/checks tests with coverage
+        run: bun test --coverage --coverage-reporter=text --coverage-reporter=lcov
+
+      - name: Upload coverage to Coveralls
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        uses: coverallsapp/github-action@v2
+        with:
+          files: coverage/lcov.info
+          github-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build all boards
         run: bunx tsci build

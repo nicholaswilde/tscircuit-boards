@@ -5,6 +5,18 @@ node_modules/
 dist/
 build/
 
+# Coverage
+coverage/
+lcov*.info
+*.lcov
+*.lcov.info
+coverage.lcov
+htmlcov/
+
+# Python
+__pycache__/
+*.py[cod]
+
 # Environment variables
 .env
 .env.local

@@ -1,0 +1,312 @@
+# tscircuit-boards
+
+> TDD-driven PCB and schematic megarepo built with tscircuit, Bun, @tscircuit/checks, local ngspice, Biome, go-task, KiCad 9 DRC, Coveralls coverage, and independent per-board GitHub Releases.
+
+`tscircuit-boards` stores independently versioned hardware boards under `boards/<board-name>/` with shared subcircuits in `lib/`, a shared test/DRC/simulation harness in `test/`, and task automation in `Taskfile.yml`. Every board ships its own `board.json` manifest and cuts isolated releases via `<board>/v<semver>` tags with full fabrication artifacts and KiCad 9 DRC validation.
+
+## Table of Contents
+
+- [Repository Structure](#repository-structure)
+- [Quick Start & Configuration](#quick-start--configuration)
+- [Boards Catalog](#boards-catalog)
+- [TDD Workflow (Red -> Green -> Refactor)](#tdd-workflow-red---green---refactor)
+- [Testing, DRC & Simulation Harness](#testing-drc--simulation-harness)
+- [Taskfile Commands](#taskfile-commands)
+- [Megarepo Versioning & Release Automation](#megarepo-versioning--release-automation)
+- [CI & Code Coverage](#ci--code-coverage)
+- [License & Author](#license--author)
+
+## Repository Structure
+
+```text
+boards/
+  example-led/
+    board.json          # Per-board release manifest (name, semver version, description)
+    index.circuit.tsx   # Board entrypoint
+    index.test.tsx      # Board dimensions, BOM, trace, DRC, and ngspice specs
+  zigbee-garland-controller/
+    board.json
+    index.circuit.tsx
+    index.test.tsx
+lib/
+  power/.gitkeep        # Reusable subcircuits and colocated *.test.tsx files
+test/
+  boards-manifest.test.ts  # Validates every board directory has a valid board.json
+  helpers.ts               # renderCircuit + simulateBoard harness
+  kicad.ts / kicad.test.ts # Local KiCad footprint resolver + CDN fallback
+  ngspice.ts / ngspice.test.ts # Offline ngspice engine adapter + ASCII raw parser
+scripts/
+  release.sh               # Per-board verify, bump, commit, tag, and atomic push
+  release_summary.py       # Scoped Conventional Commit release notes generator
+  test_release_summary.py  # Stdlib unittest suite for release_summary.py
+__snapshots__/
+  boards/<board>/index.circuit-{pcb,schematic}.snap.svg  # Committed visual baselines
+.github/
+  CODEOWNERS
+  FUNDING.yml
+  workflows/
+    ci.yml                 # Lint, typecheck, Bun + ngspice + Coveralls, build, KiCad 9 DRC
+    release.yml            # Per-board tag release build, DRC, fab export, publish
+.agents/
+  rules/                   # Symlinked global agent rules
+  skills/
+    tscircuit/SKILL.md
+    release/SKILL.md
+    release-summary/SKILL.md
+  skills_catalog.md
+Taskfile.yml               # Primary task runner (reads defaults from .env)
+tscircuit.config.json      # Board discovery glob, snapshotsDir, build outputs
+biome.json                 # Formatter, linter, import sorting
+tsconfig.json              # Strict TS config with react-jsx and resolveJsonModule
+package.json               # Bun/Node manifest and devDependencies
+.env.example               # BOARD, PORT, optional COVERALLS_REPO_TOKEN
+llms.txt                   # Concise llmstxt.org navigation index
+llms-full.txt              # This consolidated reference
+LICENSE                    # Apache License 2.0
+```
+
+## Quick Start & Configuration
+
+### Environment (`.env`)
+
+Copy `.env.example` to `.env` to configure defaults used by `Taskfile.yml`:
+
+```env
+# Default board targeted by single-board Taskfile commands (override via BOARD=<name>)
+BOARD=zigbee-garland-controller
+# Default port for task dev / serve (override via PORT=<port>)
+PORT=3020
+# Optional Coveralls repo token for local `task coverage:upload` (CI uses GITHUB_TOKEN)
+COVERALLS_REPO_TOKEN=""
+```
+
+Never commit `.env`. Override per invocation with `BOARD=<name>` or `PORT=<port>`.
+
+### Setup
+
+```bash
+cp .env.example .env
+task setup
+task dev
+# Override board for a single command:
+task dev BOARD=example-led
+```
+
+### `tscircuit.config.json`
+
+- `mainEntrypoint`: `boards/example-led/index.circuit.tsx`
+- `includeBoardFiles`: `["boards/**/*.circuit.tsx"]`
+- `snapshotsDir`: `"__snapshots__"`
+- `ignoredFiles`: `["dist", "node_modules", ".git"]`
+- `build`: `circuitJson: true`, `previewImages: true`, `kicadProject: true`
+
+### Tooling (`package.json`, `biome.json`, `tsconfig.json`)
+
+- **Runtime & tests:** Bun (`@types/bun: ^1.5.0`)
+- **Circuit stack:** `tscircuit: ^0.0.3391`, `@tscircuit/core: ^0.0.2560`, `@tscircuit/checks: ^0.0.287`, `@tscircuit/ngspice-spice-engine: ^0.0.30`
+- **Types & React:** `@types/react: ^19.3.4`, `typescript: ^5.0.0` (`strict: true`, `jsx: react-jsx`, `resolveJsonModule: true`, `types: ["tscircuit", "bun"]`)
+- **Lint & format:** `@biomejs/biome: 2.6.12` (2-space indent, double quotes, recommended lint rules, import organization; ignores `dist`, `node_modules`, `.agents`, `__snapshots__`)
+- **Task scripts in `package.json`:** `dev`, `start`, `build`, `snapshot`, `snapshot:update`, `typecheck`
+
+## Boards Catalog
+
+| Board | Version | Size | Description |
+| :--- | :--- | :--- | :--- |
+| `example-led` | `0.1.0` | 20mm x 15mm | Minimal LED + 330 ohm resistor example with `ngspice` bias verification |
+| `zigbee-garland-controller` | `0.1.0` | 45mm x 35mm | Battery-powered Seeed Studio XIAO ESP32-C6 + AO3400A low-side LED garland controller |
+
+### `example-led` (`boards/example-led/`)
+
+- **Manifest (`board.json`):** `name: "example-led"`, `version: "0.1.0"`
+- **Components:**
+  - `J1`: 2-pin `2.54mm` pinheader (`VCC`, `GND`) at `(-6, 0)`
+  - `R1`: `330ohm` `0603` resistor at `(0, 2)`
+  - `D1`: green `0603` LED at `(5, 2)`
+- **Traces:** `J1.pin1 -> R1.pin1`, `R1.pin2 -> D1.anode`, `D1.cathode -> J1.pin2`
+- **Specs (`index.test.tsx`):**
+  - Compiles with zero circuit errors and passes `@tscircuit/checks` DRC
+  - Meets board dimensions (`20mm x 15mm`)
+  - Contains required BOM components and values
+  - Routes all three signal/power traces
+  - Verifies 5V LED bias voltage and current via `ngspice`
+
+### `zigbee-garland-controller` (`boards/zigbee-garland-controller/`)
+
+- **Manifest (`board.json`):** `name: "zigbee-garland-controller"`, `version: "0.1.0"`
+- **Form factor:** `45mm x 35mm` with `viaPadDiameter: "0.6mm"`, `viaHoleDiameter: "0.3mm"`
+- **Power nets:** `VUSB`, `VBAT`, `VSYS`, `V3V3`, `GND`
+- **Mechanical & connector constraints:**
+  - Four M3 NPTH corner mounting holes with `3.5mm` edge inset and `6mm` standoff clearance
+  - `J_BAT` JST-PH battery connector side-entry from left edge (DNP for hand-soldering / Grid Proto)
+  - `J_LED` screw terminal side-entry from right edge at `3.5mm` pitch (DNP)
+  - `SW2` right-angle LED cutoff slide switch along bottom edge at `2.0mm` pitch (DNP)
+  - `SW1` battery disconnect switch (DNP)
+  - XIAO female headers at `15.24mm` row spacing and `2.54mm` pitch (DNP)
+- **Circuit specs (`index.test.tsx`):**
+  - Zero circuit errors and zero `@tscircuit/checks` DRC errors
+  - Required BOM components and values (including charger, power-path, 3.3V LDO, CHG LED, VBAT sense, AO3400A SOT-23 low-side driver)
+  - Only SMT components populated (all THT connectors/switches/headers marked DNP)
+  - Proper rail isolation across battery, charger, power-path, 3.3V LDO, XIAO headers, and LED driver
+
+## TDD Workflow (Red -> Green -> Refactor)
+
+1. **Scaffold:** `task new BOARD=<board-name>` creates `board.json`, `index.circuit.tsx`, and a failing `index.test.tsx`.
+2. **Red (Write Specs First):** Encode board dimensions, mounting constraints, BOM components/values/footprints, nets/traces, zero DRC violations, and `ngspice` checks in `boards/<board-name>/index.test.tsx`. Run `task test:board BOARD=<board-name>` to confirm failures.
+3. **Green (Implement):** Edit `boards/<board-name>/index.circuit.tsx` (extracting reusable blocks to `lib/` with colocated `*.test.tsx`) until tests pass. Use `task test:watch` for tight loops.
+4. **Verify & Inspect:** Run `task verify [BOARD=<board-name>]` (`lint` -> `typecheck` -> `test:board` -> `build:board` -> `drc`).
+   - Run `task lint:fix` to auto-fix Biome formatting/linting/import sorting.
+   - Run `task sim` to run offline `ngspice` tests directly.
+   - Inspect `dist/boards/<board-name>/index/schematic.svg` and `pcb.svg`.
+   - If autorouting fails, run `task debug:route BOARD=<board-name>` and inspect `dist/autorouter-debug/`.
+5. **Lock Visuals:** Run `task snapshot:update` to update committed `__snapshots__/` baselines.
+
+## Testing, DRC & Simulation Harness
+
+### `test/helpers.ts`
+
+- `renderCircuit(element: ReactElement)`: Renders a tscircuit element through `Circuit` with the local KiCad footprint resolver and (when available) the local `ngspice` engine. Runs `runAllChecks(json)` from `@tscircuit/checks`. Returns `{ json, errors, drcErrors, board, components, traces, simulationGraphs }`.
+- `simulateBoard(boardElement: ReactElement, testbench: ReactElement)`: Requires `ngspice` on `PATH`. Clones the board with `routingDisabled: true`, merges testbench elements, calls `renderCircuit`, and returns `{ json, errors, simulationGraphs, voltageByProbe }`.
+- `ProbeSummary`: `{ values: number[]; initial: number; final: number }`.
+
+### `test/kicad.ts`
+
+- Exports: `KicadFootprintResolverOptions`, `normalizeKicadFootprintName`, `isLocalKicadAvailable`, `createKicadFootprintResolver`.
+- Resolves `kicad:` footprints from local KiCad libraries when installed, with fallback to `kicad-mod-cache` CDN. Rejects malformed and path-traversal footprint names.
+
+### `test/ngspice.ts`
+
+- Exports: `RawResult`, `isNgspiceAvailable`, `parseAsciiRaw`, `createLocalNgspiceEngine`.
+- Runs local `ngspice` CLI offline and parses real transient and complex AC ASCII rawfiles into tscircuit simulation graphs.
+
+### `test/boards-manifest.test.ts`
+
+- Discovers every directory under `boards/` containing `index.circuit.tsx`.
+- Verifies `boards/<board>/board.json` exists with `name === board`, valid semver `version` (`^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$`), and string `description`.
+
+### Visual Regression Baselines (`__snapshots__/`)
+
+- Tool-managed directory configured via `snapshotsDir` in `tscircuit.config.json` and ignored by Biome.
+- Keep `*.snap.svg` committed so `task snapshot` works on clean checkouts and CI.
+
+## Taskfile Commands
+
+| Task | Description |
+| :--- | :--- |
+| `task setup` | Install Bun dependencies, symlink global rules into `.agents/rules/`, and install `tscircuit` skill |
+| `task agents:sync` | Symlink global rules from `agy-config` into `.agents/rules/` |
+| `task new BOARD=<name>` | Scaffold `board.json`, `index.circuit.tsx`, and failing `index.test.tsx` |
+| `task dev` / `task serve` | Start local live preview server (`[BOARD=<name>] [PORT=<port>]`) |
+| `task lint` | Run Biome linter and formatter checks (`bunx biome check .`) |
+| `task lint:fix` | Auto-fix Biome lint, format, and import sorting (`bunx biome check --write .`) |
+| `task typecheck` | Run TypeScript typechecking (`bunx tsc --noEmit`) |
+| `task test` | Run all board, manifest, KiCad, and `ngspice` tests (`bun test`) |
+| `task test:board [BOARD=<name>]` | Run tests for a single board (defaults to `BOARD` in `.env`) |
+| `task test:watch [BOARD=<name>]` | Run tests in watch mode for TDD loops |
+| `task sim` | Run offline `ngspice` analog simulation tests (`--test-name-pattern ngspice`) |
+| `task build` | Build all boards in `boards/` (`bunx tsci build`) |
+| `task build:board [BOARD=<name>]` | Build a single board with `--preview-images` |
+| `task debug:route [BOARD=<name>]` | Dump autorouter debug output (`--autorouter-debug`) |
+| `task drc [BOARD=<name>]` | Run KiCad DRC on `dist/boards/<BOARD>/index/kicad/index.kicad_pcb` (if `kicad-cli` installed) |
+| `task verify [BOARD=<name>]` | Full gate: `lint` -> `typecheck` -> `test:board` -> `build:board` -> `drc` |
+| `task snapshot` | Verify visual regression snapshots (`bunx tsci snapshot`) |
+| `task snapshot:update` | Update visual regression snapshot baselines (`bunx tsci snapshot --update`) |
+| `task coverage` | Run tests and print coverage summary (`bun test --coverage`) |
+| `task coverage:report` | Run tests and generate `coverage/lcov.info` for Coveralls |
+| `task coverage:upload` | Upload `coverage/lcov.info` to Coveralls (requires `coveralls` CLI and `COVERALLS_REPO_TOKEN`) |
+| `task release [BOARD=<name>] [BUMP=<bump>]` | Bump `board.json`, verify, tag `<board>/v<ver>`, and push atomically |
+| `task release:summary [BOARD=<name>]` | Generate scoped per-board release notes and update GitHub release in-place |
+| `task clean` | Remove `dist`, `coverage`, and `lcov.info` |
+
+## Megarepo Versioning & Release Automation
+
+Each board is versioned and released independently using `boards/<board>/board.json` as the version manifest and namespaced Git tags `<board>/v<semver>` (e.g. `zigbee-garland-controller/v0.1.0`, `example-led/v1.0.0`).
+
+### `scripts/release.sh`
+
+Usage: `./scripts/release.sh [--dry-run] <board> [patch|minor|major|<version>]` (falls back to `BOARD` env var).
+
+Behavior:
+1. Validates `boards/<board>/index.circuit.tsx` and `boards/<board>/board.json` exist.
+2. Enforces clean tracked working tree on `main` (warns only on `--dry-run`).
+3. Fetches tags and runs `git pull --rebase origin main` (skipped on `--dry-run`).
+4. Resolves target version (uses `board.json` version on first release with no `<board>/v*` tag; patch-bumps latest tag otherwise; supports `patch`, `minor`, `major`, `vX.Y.Z`, or explicit semver).
+5. Runs `task verify BOARD=<board>`.
+6. Updates `boards/<board>/board.json` (preserving 2-space indent + newline) and verifies with `bunx biome check`.
+7. Commits `chore(release): bump <board> to v<version>` if changed, creates annotated tag `<board>/v<version>`, and runs `git push --atomic origin main <board>/v<version>`.
+
+```bash
+task release BOARD=zigbee-garland-controller -- --dry-run
+task release BOARD=zigbee-garland-controller
+task release BOARD=example-led BUMP=minor
+```
+
+### `scripts/release_summary.py`
+
+Pure Python 3 stdlib script (no `shell=True`), tested by `scripts/test_release_summary.py` (`uv run python3 -m unittest scripts/test_release_summary.py`).
+
+Options:
+- `--board <name>`: target board (inferred from `<board>/vX.Y.Z` range or `BOARD` env / `.env`).
+- `[range]`: accepts `<board>/v0.1.0..v0.2.0`, `<board>/v0.1.0..<board>/v0.2.0`, `v0.1.0..v0.2.0`, `<board>/v0.1.0 to <board>/v0.2.0`, or single tag. Defaults to latest two `<board>/v*` tags (or single tag / `HEAD`).
+- `--all-paths`: disable default scoping to `boards/<board>` and `lib/`.
+- `--thanks` / `--for`: append `### 🙏 **Special Thanks**` section.
+- `--output <path>`: write generated markdown to a file.
+- `--dry-run`: print notes without calling `gh`.
+- `--draft`, `--prerelease`, `--latest`: opt-in flags for `gh release edit`.
+
+Formatting:
+- Skips `conductor`, `checkpoint`, and `chore(release):` commits.
+- Buckets Conventional Commits into New Features (`feat`), Bug Fixes (`fix`), Improvements (`refactor`/`perf`/`style`), and Documentation (`docs`).
+- Deduplicates `#N` and GitHub `/issues/N` or `/pull/N` URLs; merges inline on categorized bullets and lists remaining refs under `**Related Issues & PRs**`.
+- Appends `**Full Changelog**` compare/commit URL.
+- Updates existing release in-place via `gh release edit`, falling back to `gh release create --draft --latest=false` if missing.
+
+### `.github/workflows/release.yml`
+
+- **Triggers:** `push.tags` matching `*/v[0-9]+.[0-9]+.[0-9]+` and `*/v[0-9]+.[0-9]+.[0-9]+-*`, plus `workflow_dispatch` (`board`, `version`).
+- **Job 1 (`validate-and-build`):**
+  1. Checks out with `fetch-depth: 0` and validates `<board>/v<ver>` matches `boards/<board>/board.json` (`name` and `version`). Marks versions containing `-` as prereleases.
+  2. Runs `bun install --frozen-lockfile`, `bunx biome check .`, `bunx tsc --noEmit`, installs `ngspice`, runs `bun test test/ boards/<board>/index.test.tsx` plus any `lib/**/*.test.{ts,tsx}`.
+  3. Builds once: `bunx tsci build boards/<board>/index.circuit.tsx --preview-images --pngs`.
+  4. Runs KiCad 9 DRC in `kicad/kicad:9.0` Docker container on `dist/boards/<board>/index/kicad/index.kicad_pcb`.
+  5. Exports all release assets from `dist/boards/<board>/index/circuit.json` (never re-running autorouting):
+     - `<board>-v<ver>-gerbers.zip` (`tsci export -f gerbers`)
+     - `<board>-v<ver>-kicad.zip` (`tsci export -f kicad_zip`)
+     - `<board>-v<ver>.step` (`tsci export -f step`)
+     - `<board>-v<ver>-schematic.pdf` (`tsci export -f schematic-pdf`)
+     - `<board>-v<ver>-circuit.json`
+     - `<board>-v<ver>-pcb.svg`, `schematic.svg`, `3d.png` (and optional `pcb.png`, `schematic.png`)
+     - `LICENSE`, `README.md` (`boards/<board>/README.md` if present, else root `README.md`)
+     - Combined self-contained `<board>-v<ver>.zip` bundle
+     - Verified `SHA256SUMS`
+  6. Generates `release-notes.md` via `scripts/release_summary.py --board <board> <tag> --dry-run --output release-notes.md` and uploads both artifacts.
+- **Job 2 (`publish-release`):** Runs on tag pushes only. Creates or updates a draft release (clobbering assets on retry), then publishes with `--draft=false --latest=false` so one board never hijacks the repo-wide Latest badge.
+
+### Agent Skills (`.agents/skills/`)
+
+- `tscircuit`: Circuit design, footprints, routing, DRC debugging, and fabrication export guidelines.
+- `release`: `/release [board] [patch|minor|major|<ver>]` invoking `task release` / `scripts/release.sh`.
+- `release-summary`: `/release-summary [board] [range]` invoking `task release:summary` / `scripts/release_summary.py`.
+
+## CI & Code Coverage
+
+`.github/workflows/ci.yml` runs on pull requests, pushes to `main`, and `workflow_dispatch` with `permissions: { contents: read }`:
+
+1. **`build-and-test` (`ubuntu-latest`):**
+   - `bun install --frozen-lockfile`
+   - `bunx biome check .`
+   - `bunx tsc --noEmit`
+   - Install `ngspice`
+   - `bun test --coverage --coverage-reporter=text --coverage-reporter=lcov`
+   - `coverallsapp/github-action@v2` uploads `coverage/lcov.info` via `GITHUB_TOKEN` (skipped on fork PRs)
+   - `bunx tsci build`
+   - Uploads `dist/` as `board-dist` artifact (7-day retention)
+2. **`kicad-drc` (`ubuntu-latest`, needs `build-and-test`):**
+   - Downloads `board-dist` and runs `kicad-cli pcb drc --exit-code-violations --severity-error` in `kicad/kicad:9.0` across every `*.kicad_pcb` under `dist/`.
+
+Coveralls dashboard: `https://coveralls.io/github/nicholaswilde/tscircuit-boards?branch=main` (enable the repo at `https://coveralls.io/repos/new`).
+
+## License & Author
+
+- **License:** [Apache License 2.0](LICENSE)
+- **Author:** Nicholas Wilde (`https://github.com/nicholaswilde/`)
+- **Repository:** `https://github.com/nicholaswilde/tscircuit-boards`

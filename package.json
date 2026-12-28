@@ -30,7 +30,10 @@
     "@tscircuit/ngspice-spice-engine": "^0.0.30",
     "@types/bun": "^1.5.0",
     "@types/react": "^19.3.4",
-    "tscircuit": "^0.0.3391",
+    "tscircuit": "^0.0.3392",
     "typescript": "^5.0.0"
+  },
+  "dependencies": {
+    "kicad-libraries": "https://github.com/espressif/kicad-libraries"
   }
 }

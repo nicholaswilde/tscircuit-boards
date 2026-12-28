@@ -147,6 +147,14 @@ tasks:
     cmds:
       - mkdir -p {{.BOARD_DIR}}
       - |
+        cat << 'INNER' > {{.BOARD_DIR}}/board.json
+        {
+          "name": "{{.BOARD}}",
+          "version": "0.1.0",
+          "description": ""
+        }
+        INNER
+      - |
         cat << 'INNER' > {{.BOARD_FILE}}
         export default () => (
           <board width="30mm" height="20mm">
@@ -174,7 +182,40 @@ tasks:
         });
         INNER
 
-  clean:
-    desc: Remove build artifacts
+  release:
+    desc: "Cut a per-board release (usage: task release [BOARD=<name>] [BUMP=patch|minor|major|<ver>] [-- --dry-run])"
     cmds:
-      - rm -rf dist
+      - ./scripts/release.sh {{.BOARD}}{{if .BUMP}} {{.BUMP}}{{end}}{{if .CLI_ARGS}} {{.CLI_ARGS}}{{end}}
+
+  release:summary:
+    desc: "Generate per-board release notes and update GitHub release (usage: task release:summary [BOARD=<name>] [-- <range> --dry-run])"
+    cmds:
+      - uv run scripts/release_summary.py --board {{.BOARD}}{{if .CLI_ARGS}} {{.CLI_ARGS}}{{end}}
+
+  coverage:
+    desc: Run tests and generate coverage report (stdout summary)
+    cmds:
+      - bun test --coverage
+
+  coverage:report:
+    desc: Run tests and generate LCOV coverage report (for Coveralls)
+    cmds:
+      - bun test --coverage --coverage-reporter=text --coverage-reporter=lcov
+
+  coverage:upload:
+    desc: Upload coverage report to Coveralls (requires coveralls CLI and COVERALLS_REPO_TOKEN)
+    preconditions:
+      - sh: test -f coverage/lcov.info
+        msg: "coverage/lcov.info not found. Run 'task coverage:report' first."
+      - sh: command -v coveralls >/dev/null 2>&1
+        msg: "coveralls CLI not found in PATH."
+      - sh: '[ -n "{{.COVERALLS_REPO_TOKEN}}" ]'
+        msg: "COVERALLS_REPO_TOKEN is not set."
+    cmds:
+      - coveralls report coverage/lcov.info -n -r "{{.COVERALLS_REPO_TOKEN}}"
+    silent: true
+
+  clean:
+    desc: Remove build and coverage artifacts
+    cmds:
+      - rm -rf dist coverage lcov.info
