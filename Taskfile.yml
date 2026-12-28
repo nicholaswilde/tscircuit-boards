@@ -1,0 +1,147 @@
+version: '3'
+
+vars:
+  BOARD: '{{.BOARD | default "example-led"}}'
+  BOARD_DIR: 'boards/{{.BOARD}}'
+  BOARD_FILE: 'boards/{{.BOARD}}/index.circuit.tsx'
+  TEST_FILE: 'boards/{{.BOARD}}/index.test.tsx'
+  DIST_DIR: 'dist/boards/{{.BOARD}}'
+  AGY_RULES_DIR: '{{.AGY_RULES_DIR | default "/home/nicholas/git/nicholaswilde/agy-config/agy/.gemini/config/rules"}}'
+
+tasks:
+  default:
+    desc: List available tasks
+    cmds:
+      - task --list
+
+  agents:sync:
+    desc: Symlink global rules from agy-config into .agents/rules/
+    preconditions:
+      - sh: '[ -d "{{.AGY_RULES_DIR}}" ]'
+        msg: "agy-config rules directory not found at {{.AGY_RULES_DIR}}"
+    cmds:
+      - mkdir -p .agents/rules .agents/skills
+      - |
+        for rule in "{{.AGY_RULES_DIR}}"/*.md; do
+          [ -e "$rule" ] || continue
+          [ "$(basename "$rule")" = "context-mode-rules.md" ] && continue
+          ln -sfn "$rule" ".agents/rules/$(basename "$rule")"
+        done
+
+  setup:
+    desc: Install dependencies, sync agy-config rules, and install tscircuit skill
+    cmds:
+      - bun install
+      - task: agents:sync
+      - npx -y skills add tscircuit/skill -p -a antigravity -s tscircuit -y
+
+  dev:
+    desc: Start local live preview server (2D/3D/Schematic)
+    cmds:
+      - bunx tsci dev {{.BOARD_FILE}}
+
+  typecheck:
+    desc: Run TypeScript typechecking
+    cmds:
+      - bunx tsc --noEmit
+
+  test:
+    desc: Run all board and library tests
+    cmds:
+      - bun test
+
+  test:board:
+    desc: "Run tests for a single board (usage: task test:board BOARD=example-led)"
+    cmds:
+      - bun test {{.TEST_FILE}}
+
+  test:watch:
+    desc: Run tests in watch mode for tight TDD loops
+    cmds:
+      - bun test --watch {{.BOARD_DIR}}
+
+  build:
+    desc: Build all boards in boards/
+    cmds:
+      - bunx tsci build
+
+  build:board:
+    desc: Build a single board with preview images
+    cmds:
+      - bunx tsci build {{.BOARD_FILE}} --preview-images
+
+  debug:route:
+    desc: Dump autorouter debug output for a single board
+    cmds:
+      - bunx tsci build {{.BOARD_FILE}} --autorouter-debug
+
+  snapshot:
+    desc: Verify visual regression snapshots
+    cmds:
+      - bunx tsci snapshot
+
+  snapshot:update:
+    desc: Update visual regression snapshot baselines
+    cmds:
+      - bunx tsci snapshot --update
+
+  drc:
+    desc: Run KiCad DRC on an exported board (requires kicad-cli)
+    cmds:
+      - |
+        if ! command -v kicad-cli >/dev/null 2>&1; then
+          echo "kicad-cli not found in PATH; skipping KiCad DRC."
+          exit 0
+        fi
+        kicad-cli pcb drc --exit-code-violations --severity-error {{.DIST_DIR}}/index/kicad/index.kicad_pcb
+
+  verify:
+    desc: Full TDD verification gate (typecheck -> unit/DRC tests -> build -> KiCad DRC)
+    cmds:
+      - task: typecheck
+      - task: test:board
+        vars: { BOARD: '{{.BOARD}}' }
+      - task: build:board
+        vars: { BOARD: '{{.BOARD}}' }
+      - task: drc
+        vars: { BOARD: '{{.BOARD}}' }
+
+  new:
+    desc: "Scaffold a new board with a failing TDD spec first (usage: task new BOARD=my-sensor)"
+    preconditions:
+      - sh: '[ ! -d "{{.BOARD_DIR}}" ]'
+        msg: "Board directory {{.BOARD_DIR}} already exists."
+    cmds:
+      - mkdir -p {{.BOARD_DIR}}
+      - |
+        cat << 'INNER' > {{.BOARD_FILE}}
+        export default () => (
+          <board width="30mm" height="20mm">
+            {/* Implement circuit to satisfy index.test.tsx */}
+          </board>
+        )
+        INNER
+      - |
+        cat << 'INNER' > {{.TEST_FILE}}
+        import { describe, expect, test } from "bun:test"
+        import { renderCircuit } from "../../test/helpers"
+        import Board from "./index.circuit"
+
+        describe("{{.BOARD}} board", () => {
+          test("compiles with zero circuit errors and passes DRC checks", async () => {
+            const { errors, drcErrors } = await renderCircuit(<Board />)
+            expect(errors).toEqual([])
+            expect(drcErrors).toEqual([])
+          })
+
+          test("defines required components (replace with real specs)", async () => {
+            const { components } = await renderCircuit(<Board />)
+            expect(components.length).toBeGreaterThan(0)
+          })
+        })
+        INNER
+
+  clean:
+    desc: Remove build artifacts
+    cmds:
+      - rm -rf dist

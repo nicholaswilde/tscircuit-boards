@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "tscircuit": {
+      "commit": "a3e7a6aa89c3521c1ac1fd0f32230f03e4bba95b",
+      "computedHash": "857990b43c0a94d01b1a0d970604a153488a7d0e67886738c50440b8216a0b30",
+      "skillPath": "SKILL.md",
+      "source": "tscircuit/skill",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

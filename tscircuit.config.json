@@ -1,0 +1,12 @@
+{
+  "$schema": "https://cdn.jsdelivr.net/npm/@tscircuit/cli/types/tscircuit.config.schema.json",
+  "mainEntrypoint": "boards/example-led/index.circuit.tsx",
+  "includeBoardFiles": ["boards/**/*.circuit.tsx"],
+  "snapshotsDir": "__snapshots__",
+  "ignoredFiles": ["dist", "node_modules", ".git"],
+  "build": {
+    "circuitJson": true,
+    "previewImages": true,
+    "kicadProject": true
+  }
+}
