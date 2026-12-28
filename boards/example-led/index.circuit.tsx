@@ -15,15 +15,9 @@ export default () => (
       pcbX={0}
       pcbY={2}
     />
-    <led
-      name="D1"
-      color="green"
-      footprint="0603"
-      pcbX={5}
-      pcbY={2}
-    />
+    <led name="D1" color="green" footprint="0603" pcbX={5} pcbY={2} />
     <trace from=".J1 > .pin1" to=".R1 > .pin1" />
     <trace from=".R1 > .pin2" to=".D1 > .anode" />
     <trace from=".D1 > .cathode" to=".J1 > .pin2" />
   </board>
-)
+);

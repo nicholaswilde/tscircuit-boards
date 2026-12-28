@@ -1,11 +1,11 @@
-version: '3'
+version: "3"
 
 vars:
   BOARD: '{{.BOARD | default "example-led"}}'
-  BOARD_DIR: 'boards/{{.BOARD}}'
-  BOARD_FILE: 'boards/{{.BOARD}}/index.circuit.tsx'
-  TEST_FILE: 'boards/{{.BOARD}}/index.test.tsx'
-  DIST_DIR: 'dist/boards/{{.BOARD}}'
+  BOARD_DIR: "boards/{{.BOARD}}"
+  BOARD_FILE: "boards/{{.BOARD}}/index.circuit.tsx"
+  TEST_FILE: "boards/{{.BOARD}}/index.test.tsx"
+  DIST_DIR: "dist/boards/{{.BOARD}}"
   AGY_RULES_DIR: '{{.AGY_RULES_DIR | default "/home/nicholas/git/nicholaswilde/agy-config/agy/.gemini/config/rules"}}'
 
 tasks:
@@ -39,6 +39,16 @@ tasks:
     desc: Start local live preview server (2D/3D/Schematic)
     cmds:
       - bunx tsci dev {{.BOARD_FILE}}
+
+  lint:
+    desc: Run Biome linter and formatter checks
+    cmds:
+      - bunx biome check .
+
+  lint:fix:
+    desc: Auto-fix Biome lint, format, and import sorting issues
+    cmds:
+      - bunx biome check --write .
 
   typecheck:
     desc: Run TypeScript typechecking
@@ -96,15 +106,16 @@ tasks:
         kicad-cli pcb drc --exit-code-violations --severity-error {{.DIST_DIR}}/index/kicad/index.kicad_pcb
 
   verify:
-    desc: Full TDD verification gate (typecheck -> unit/DRC tests -> build -> KiCad DRC)
+    desc: Full TDD verification gate (lint -> typecheck -> unit/DRC tests -> build -> KiCad DRC)
     cmds:
+      - task: lint
       - task: typecheck
       - task: test:board
-        vars: { BOARD: '{{.BOARD}}' }
+        vars: { BOARD: "{{.BOARD}}" }
       - task: build:board
-        vars: { BOARD: '{{.BOARD}}' }
+        vars: { BOARD: "{{.BOARD}}" }
       - task: drc
-        vars: { BOARD: '{{.BOARD}}' }
+        vars: { BOARD: "{{.BOARD}}" }
 
   new:
     desc: "Scaffold a new board with a failing TDD spec first (usage: task new BOARD=my-sensor)"
