@@ -215,7 +215,16 @@ describe("zigbee-garland-controller board", () => {
       resistance: 4.7,
     });
     expect(byName.Q1).toMatchObject({ ftype: "simple_mosfet" });
-    expect(byName.J_LED).toMatchObject({ ftype: "simple_pin_header" });
+    expect(byName.SW2).toMatchObject({
+      ftype: "simple_switch",
+      manufacturer_part_number: "SK12D07VG4",
+      supplier_part_numbers: { jlcpcb: ["C393937"] },
+    });
+    expect(byName.J_LED).toMatchObject({
+      ftype: "simple_connector",
+      manufacturer_part_number: "KF350-3.5-2P",
+      supplier_part_numbers: { jlcpcb: ["C474892"] },
+    });
   });
 
   test("orients J_BAT JST-PH connector side-entry from left edge with 3D model", async () => {
@@ -246,6 +255,91 @@ describe("zigbee-garland-controller board", () => {
       expect(cadComp.model_wrl_url).toContain(
         "JST_PH_S2B-PH-K_1x02_P2.00mm_Horizontal.wrl",
       );
+    }
+  });
+
+  test("orients J_LED screw terminal side-entry from right edge at 3.5mm pitch with 3D model", async () => {
+    const { json, components } = await renderCircuit(<Board />);
+    const jLed = components.find((c) => c.name === "J_LED");
+    expect(jLed).toBeDefined();
+
+    const pcbComp = json.find(
+      (el) =>
+        el.type === "pcb_component" &&
+        el.source_component_id === jLed?.source_component_id,
+    );
+    expect(pcbComp?.type).toBe("pcb_component");
+    if (pcbComp?.type === "pcb_component") {
+      expect(pcbComp.insertion_direction).toBe("from_right");
+    }
+
+    const cadComp = json.find(
+      (el) =>
+        el.type === "cad_component" &&
+        el.source_component_id === jLed?.source_component_id,
+    );
+    expect(cadComp?.type).toBe("cad_component");
+    if (cadComp?.type === "cad_component") {
+      expect(cadComp.model_step_url).toContain(
+        "TerminalBlock_Phoenix_PT-1,5-2-3.5-H_1x02_P3.50mm_Horizontal.step",
+      );
+      expect(cadComp.model_wrl_url).toContain(
+        "TerminalBlock_Phoenix_PT-1,5-2-3.5-H_1x02_P3.50mm_Horizontal.wrl",
+      );
+    }
+
+    const pads = getHeaderPads(json, "J_LED");
+    expect(pads).toHaveLength(2);
+    const p1 = pads[0];
+    const p2 = pads[1];
+    expect(p1 && p2).toBeTruthy();
+    if (p1 && p2) {
+      expect(Math.abs(p2.y - p1.y)).toBeCloseTo(3.5, 2);
+      expect(Math.abs(p2.x - p1.x)).toBeLessThan(0.01);
+    }
+  });
+
+  test("places SW2 right-angle LED cutoff slide switch along bottom edge at 2.0mm pitch with 3D model", async () => {
+    const { json, components } = await renderCircuit(<Board />);
+    const sw2 = components.find((c) => c.name === "SW2");
+    expect(sw2).toBeDefined();
+
+    const pcbComp = json.find(
+      (el) =>
+        el.type === "pcb_component" &&
+        el.source_component_id === sw2?.source_component_id,
+    );
+    expect(pcbComp?.type).toBe("pcb_component");
+    if (pcbComp?.type === "pcb_component") {
+      expect(pcbComp.insertion_direction).toBe("from_above");
+    }
+
+    const cadComp = json.find(
+      (el) =>
+        el.type === "cad_component" &&
+        el.source_component_id === sw2?.source_component_id,
+    );
+    expect(cadComp?.type).toBe("cad_component");
+    if (cadComp?.type === "cad_component") {
+      expect(cadComp.model_step_url).toContain(
+        "SW_Slide_SPDT_Angled_CK_OS102011MA1Q.step",
+      );
+      expect(cadComp.model_wrl_url).toContain(
+        "SW_Slide_SPDT_Angled_CK_OS102011MA1Q.wrl",
+      );
+    }
+
+    const pads = getHeaderPads(json, "SW2");
+    expect(pads).toHaveLength(3);
+    const p1 = pads[0];
+    const p2 = pads[1];
+    const p3 = pads[2];
+    expect(p1 && p2 && p3).toBeTruthy();
+    if (p1 && p2 && p3) {
+      expect(p2.x - p1.x).toBeCloseTo(2.0, 2);
+      expect(p3.x - p2.x).toBeCloseTo(2.0, 2);
+      expect(Math.abs(p2.y - p1.y)).toBeLessThan(0.01);
+      expect(Math.abs(p3.y - p2.y)).toBeLessThan(0.01);
     }
   });
 
@@ -377,8 +471,11 @@ describe("zigbee-garland-controller board", () => {
     expect(areConnected(json, port("C_LDO_OUT", "pin1"), v3v3)).toBe(true);
     expect(areConnected(json, port("C_LDO_OUT", "pin2"), gnd)).toBe(true);
 
-    // LED garland driver fed by VSYS
-    expect(areConnected(json, vsys, port("R3", "pin1"))).toBe(true);
+    // LED garland driver fed from VSYS through SW2 cutoff switch
+    expect(areConnected(json, vsys, port("SW2", "pin1"))).toBe(true);
+    expect(areConnected(json, port("SW2", "pin2"), port("R3", "pin1"))).toBe(
+      true,
+    );
     expect(
       areConnected(json, port("R3", "pin2"), port("J_LED", "LED_POS")),
     ).toBe(true);
@@ -398,5 +495,7 @@ describe("zigbee-garland-controller board", () => {
     expect(areConnected(json, vusb, vbat)).toBe(false);
     expect(areConnected(json, vusb, vsys)).toBe(false);
     expect(areConnected(json, vbat, vsys)).toBe(false);
+    expect(areConnected(json, vsys, port("R3", "pin1"))).toBe(false);
+    expect(areConnected(json, vsys, port("J_LED", "LED_POS"))).toBe(false);
   });
 });

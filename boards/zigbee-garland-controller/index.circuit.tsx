@@ -308,6 +308,23 @@ export default () => (
       pcbY={-9.5}
     />
 
+    <switch
+      name="SW2"
+      type="spdt"
+      manufacturerPartNumber="SK12D07VG4"
+      supplierPartNumbers={{ jlcpcb: ["C393937"] }}
+      footprint="kicad:Button_Switch_THT/SW_Slide_SPDT_Angled_CK_OS102011MA1Q"
+      schX={14.5}
+      schY={7.5}
+      pcbX={-11.5}
+      pcbY={-10.75}
+    >
+      <footprint
+        insertionDirection="from_above"
+        cutoutApertureDirection="from_bottom"
+      />
+    </switch>
+
     <resistor
       name="R3"
       resistance="4.7ohm"
@@ -319,20 +336,23 @@ export default () => (
       pcbY={10.5}
     />
 
-    <pinheader
+    <connector
       name="J_LED"
-      pinCount={2}
-      pitch="2.0mm"
-      footprint="pinrow2_p2.0mm_nopinlabels"
+      manufacturerPartNumber="KF350-3.5-2P"
+      supplierPartNumbers={{ jlcpcb: ["C474892"] }}
+      footprint="kicad:TerminalBlock_Phoenix/TerminalBlock_Phoenix_PT-1,5-2-3.5-H_1x02_P3.50mm_Horizontal"
       pinLabels={{ pin1: "LED_POS", pin2: "LED_NEG" }}
-      schFacingDirection="left"
-      schWidth={1.0}
+      schPinArrangement={{
+        leftSide: { direction: "top-to-bottom", pins: ["LED_POS", "LED_NEG"] },
+      }}
       schX={19}
       schY={5.5}
-      pcbX={18}
-      pcbY={2}
+      pcbX={17}
+      pcbY={0.5}
       pcbRotation={90}
-    />
+    >
+      <footprint insertionDirection="from_bottom" />
+    </connector>
 
     {/* Battery input through disconnect switch to VBAT rail */}
     <trace from=".J_BAT > .BAT_RAW" to=".SW1 > .pin1" />
@@ -379,8 +399,9 @@ export default () => (
     <trace from=".C_LDO_OUT > .pin1" to="net.V3V3" />
     <trace from=".C_LDO_OUT > .pin2" to="net.GND" />
 
-    {/* LED garland driver fed from VSYS */}
-    <trace from="net.VSYS" to=".R3 > .pin1" />
+    {/* LED garland driver fed from VSYS through SW2 cutoff switch */}
+    <trace from="net.VSYS" to=".SW2 > .pin1" />
+    <trace from=".SW2 > .pin2" to=".R3 > .pin1" />
     <trace from=".R3 > .pin2" to=".J_LED > .LED_POS" />
     <trace from=".J_LED > .LED_NEG" to=".Q1 > .drain" />
     <trace from=".Q1 > .source" to="net.GND" />
