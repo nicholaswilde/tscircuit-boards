@@ -1,8 +1,18 @@
 export default () => (
-  <board width="45mm" height="35mm">
+  <board
+    width="45mm"
+    height="35mm"
+    pcbStyle={{ viaPadDiameter: "0.6mm", viaHoleDiameter: "0.3mm" }}
+  >
+    <net name="VUSB" isPowerNet />
     <net name="VBAT" isPowerNet />
+    <net name="VSYS" isPowerNet />
+    <net name="V3V3" isPowerNet />
     <net name="GND" isGroundNet />
 
+    <silkscreentext text="XIAO USB-C" pcbX={-2} pcbY={15.2} fontSize="1mm" />
+
+    {/* Battery input (right-angle JST-PH facing left edge) & disconnect switch */}
     <connector
       name="J_BAT"
       standard="jst_ph"
@@ -14,8 +24,8 @@ export default () => (
         topSide: { direction: "left-to-right", pins: ["BAT_RAW"] },
         bottomSide: { direction: "left-to-right", pins: ["GND"] },
       }}
-      schX={-12}
-      schY={1.5}
+      schX={-17}
+      schY={5}
       pcbX={-15.5}
       pcbY={9}
       pcbRotation={-90}
@@ -28,17 +38,20 @@ export default () => (
       type="spst"
       footprint="pinrow2"
       schRotation={90}
-      schX={-8}
-      schY={4}
+      schX={-13.5}
+      schY={6.5}
       pcbX={-18}
-      pcbY={-4}
+      pcbY={-5}
       pcbRotation={90}
     />
 
-    <chip
-      name="U1"
-      manufacturerPartNumber="XIAO-ESP32-C6"
-      footprint="dip14_w15.24mm"
+    {/* Removable 2x(1x7) female headers for Seeed Studio XIAO ESP32-C6 (15.24mm row spacing) */}
+    <pinheader
+      name="J_XIAO_L"
+      pinCount={7}
+      gender="female"
+      pitch="2.54mm"
+      footprint="kicad:Connector_PinSocket_2.54mm/PinSocket_1x07_P2.54mm_Vertical"
       pinLabels={{
         pin1: "D0_GPIO0",
         pin2: "D1_GPIO1",
@@ -47,47 +60,226 @@ export default () => (
         pin5: "D4_SDA",
         pin6: "D5_SCL",
         pin7: "D6_TX",
-        pin8: "D7_RX",
-        pin9: "D8_SCK",
-        pin10: "D9_MISO",
-        pin11: "D10_MOSI",
-        pin12: "3V3",
-        pin13: "GND",
-        pin14: "5V",
       }}
-      pinAttributes={{
-        D0_GPIO0: { providesPower: false },
-        "3V3": { providesPower: true },
-        GND: { requiresGround: true },
-        "5V": { requiresPower: true },
-      }}
-      schX={-2}
-      schY={0}
-      pcbX={-3}
-      pcbY={3}
+      schFacingDirection="right"
+      schWidth={1.055}
+      schX={2.22}
+      schY={3}
+      pcbX={-9.62}
+      pcbY={12.12}
     />
 
     <pinheader
-      name="J_XIAO_BAT"
-      pinCount={2}
+      name="J_XIAO_R"
+      pinCount={7}
+      gender="female"
       pitch="2.54mm"
-      footprint="pinrow2"
-      pinLabels={{ pin1: "BAT_POS", pin2: "BAT_NEG" }}
-      showSilkscreenPinLabels={true}
-      schWidth={1.0}
-      schX={-8}
-      schY={-4}
-      pcbX={-3}
-      pcbY={-12}
+      footprint="kicad:Connector_PinSocket_2.54mm/PinSocket_1x07_P2.54mm_Vertical"
+      pinLabels={{
+        pin1: "5V",
+        pin2: "GND",
+        pin3: "3V3",
+        pin4: "D10_MOSI",
+        pin5: "D9_MISO",
+        pin6: "D8_SCK",
+        pin7: "D7_RX",
+      }}
+      schFacingDirection="left"
+      schWidth={0.96}
+      schX={7.28}
+      schY={3}
+      pcbX={5.62}
+      pcbY={12.12}
     />
 
+    {/* Onboard LiPo charger (MCP73831T-2ACI/OT, ~213mA with 4.7k PROG) */}
+    <chip
+      name="U_CHG"
+      manufacturerPartNumber="MCP73831T-2ACI/OT"
+      supplierPartNumbers={{ jlcpcb: ["C424093"] }}
+      footprint="sot23_5"
+      pinLabels={{
+        pin1: "STAT",
+        pin2: "VSS",
+        pin3: "VBAT",
+        pin4: "VDD",
+        pin5: "PROG",
+      }}
+      pinAttributes={{
+        VDD: { requiresPower: true },
+        VSS: { requiresGround: true },
+        VBAT: { providesPower: true },
+      }}
+      schPinArrangement={{
+        leftSide: { direction: "top-to-bottom", pins: ["VDD", "PROG"] },
+        rightSide: { direction: "top-to-bottom", pins: ["VBAT", "STAT"] },
+        bottomSide: { direction: "left-to-right", pins: ["VSS"] },
+      }}
+      schX={-8}
+      schY={6.5}
+      pcbX={-2.5}
+      pcbY={9.5}
+    />
+
+    <resistor
+      name="R_PROG"
+      resistance="4.7kohm"
+      footprint="0805"
+      schRotation={270}
+      schX={-10.5}
+      schY={4.5}
+      pcbX={-2.5}
+      pcbY={12.5}
+      pcbRotation={180}
+    />
+
+    <capacitor
+      name="C_CHG_IN"
+      capacitance="4.7uF"
+      footprint="0805"
+      schRotation={270}
+      schX={-11.5}
+      schY={8.5}
+      pcbX={2.1}
+      pcbY={8.0}
+    />
+
+    <capacitor
+      name="C_CHG_BAT"
+      capacitance="4.7uF"
+      footprint="0805"
+      schRotation={270}
+      schX={-4.5}
+      schY={5}
+      pcbX={-5.8}
+      pcbY={8.5}
+      pcbRotation={90}
+    />
+
+    {/* Power-path load sharing: silicon diode (VSYS ~4.2V on USB) + P-MOSFET */}
+    <diode
+      name="D1"
+      manufacturerPartNumber="M7"
+      supplierPartNumbers={{ jlcpcb: ["C95872"] }}
+      footprint="sma"
+      pinLabels={{ pin1: "cathode", pin2: "anode" }}
+      schX={-8}
+      schY={0.5}
+      pcbX={0.0}
+      pcbY={4.5}
+      pcbRotation={0}
+    />
+
+    <mosfet
+      name="Q2"
+      manufacturerPartNumber="AO3401A"
+      supplierPartNumbers={{ jlcpcb: ["C15127"] }}
+      channelType="p"
+      mosfetMode="enhancement"
+      footprint="sot23"
+      pinLabels={{ pin1: "gate", pin2: "source", pin3: "drain" }}
+      schX={-8}
+      schY={-2.5}
+      pcbX={-5.6}
+      pcbY={3.5}
+    />
+
+    <resistor
+      name="R_USB_PD"
+      resistance="10kohm"
+      footprint="0805"
+      schRotation={270}
+      schX={-11.5}
+      schY={-2.5}
+      pcbX={2.1}
+      pcbY={12.0}
+    />
+
+    {/* Battery-mode 3.3V LDO (no active output discharge) + USB-disable inverter */}
+    <chip
+      name="U_LDO"
+      manufacturerPartNumber="RT9013-33GB"
+      supplierPartNumbers={{ jlcpcb: ["C47773"] }}
+      footprint="sot23_5"
+      pinLabels={{
+        pin1: "VIN",
+        pin2: "GND",
+        pin3: "EN",
+        pin4: "NC",
+        pin5: "VOUT",
+      }}
+      pinAttributes={{
+        VIN: { requiresPower: true },
+        GND: { requiresGround: true },
+        VOUT: { providesPower: true },
+      }}
+      schPinArrangement={{
+        leftSide: { direction: "top-to-bottom", pins: ["VIN", "EN"] },
+        rightSide: { direction: "top-to-bottom", pins: ["VOUT", "NC"] },
+        bottomSide: { direction: "left-to-right", pins: ["GND"] },
+      }}
+      schX={-1.5}
+      schY={-3.5}
+      pcbX={-1.2}
+      pcbY={-1.5}
+    />
+
+    <mosfet
+      name="Q3"
+      manufacturerPartNumber="2N7002"
+      supplierPartNumbers={{ jlcpcb: ["C8545"] }}
+      channelType="n"
+      mosfetMode="enhancement"
+      footprint="sot23"
+      pinLabels={{ pin1: "gate", pin2: "source", pin3: "drain" }}
+      schX={-5.5}
+      schY={-7}
+      pcbX={-1.0}
+      pcbY={-7.5}
+    />
+
+    <resistor
+      name="R_EN_PU"
+      resistance="100kohm"
+      footprint="0805"
+      schRotation={270}
+      schX={-4}
+      schY={-3.5}
+      pcbX={-5.8}
+      pcbY={-7.0}
+    />
+
+    <capacitor
+      name="C_LDO_IN"
+      capacitance="1uF"
+      footprint="0805"
+      schRotation={270}
+      schX={-4}
+      schY={-0.5}
+      pcbX={-5.5}
+      pcbY={-1.5}
+    />
+
+    <capacitor
+      name="C_LDO_OUT"
+      capacitance="10uF"
+      footprint="0805"
+      schRotation={270}
+      schX={1.5}
+      schY={-4}
+      pcbX={2.2}
+      pcbY={-1.5}
+      pcbRotation={90}
+    />
+
+    {/* LED garland low-side MOSFET driver */}
     <resistor
       name="R1"
       resistance="220ohm"
       footprint="0805"
-      schX={4}
-      schY={1}
-      pcbX={9}
+      schX={10.5}
+      schY={3.5}
+      pcbX={10.5}
       pcbY={8}
     />
 
@@ -96,10 +288,10 @@ export default () => (
       resistance="10kohm"
       footprint="0805"
       schRotation={270}
-      schX={6.5}
-      schY={-2}
-      pcbX={9}
-      pcbY={2}
+      schX={12.5}
+      schY={1}
+      pcbX={10.5}
+      pcbY={3}
       pcbRotation={180}
     />
 
@@ -110,10 +302,10 @@ export default () => (
       mosfetMode="enhancement"
       footprint="to220_3"
       pinLabels={{ pin1: "gate", pin2: "drain", pin3: "source" }}
-      schX={9}
-      schY={0}
+      schX={15}
+      schY={2.5}
       pcbX={12}
-      pcbY={-9}
+      pcbY={-9.5}
     />
 
     <resistor
@@ -121,10 +313,10 @@ export default () => (
       resistance="4.7ohm"
       footprint="1206"
       schRotation={-90}
-      schX={13.2}
-      schY={3.4}
-      pcbX={15}
-      pcbY={10}
+      schX={16.5}
+      schY={6.5}
+      pcbX={15.5}
+      pcbY={10.5}
     />
 
     <pinheader
@@ -135,8 +327,8 @@ export default () => (
       pinLabels={{ pin1: "LED_POS", pin2: "LED_NEG" }}
       schFacingDirection="left"
       schWidth={1.0}
-      schX={15.5}
-      schY={2.9}
+      schX={19}
+      schY={5.5}
       pcbX={18}
       pcbY={2}
       pcbRotation={90}
@@ -145,25 +337,55 @@ export default () => (
     {/* Battery input through disconnect switch to VBAT rail */}
     <trace from=".J_BAT > .BAT_RAW" to=".SW1 > .pin1" />
     <trace from=".SW1 > .pin2" to="net.VBAT" />
+    <trace from=".J_BAT > .GND" to="net.GND" />
 
-    {/* VBAT rail to XIAO BAT+ pad and LED garland series resistor */}
-    <trace from="net.VBAT" to=".J_XIAO_BAT > .BAT_POS" />
-    <trace from="net.VBAT" to=".R3 > .pin1" />
+    {/* XIAO female header power & signal ties */}
+    <trace from=".J_XIAO_R > .5V" to="net.VUSB" />
+    <trace from=".J_XIAO_R > .GND" to="net.GND" />
+    <trace from=".J_XIAO_R > .3V3" to="net.V3V3" />
+    <trace from=".J_XIAO_L > .D0_GPIO0" to=".R1 > .pin1" />
+
+    {/* Onboard LiPo charger (MCP73831) */}
+    <trace from=".U_CHG > .VDD" to="net.VUSB" />
+    <trace from=".U_CHG > .VSS" to="net.GND" />
+    <trace from=".U_CHG > .VBAT" to="net.VBAT" />
+    <trace from=".U_CHG > .PROG" to=".R_PROG > .pin1" />
+    <trace from=".R_PROG > .pin2" to="net.GND" />
+    <trace from=".C_CHG_IN > .pin1" to="net.VUSB" />
+    <trace from=".C_CHG_IN > .pin2" to="net.GND" />
+    <trace from=".C_CHG_BAT > .pin1" to="net.VBAT" />
+    <trace from=".C_CHG_BAT > .pin2" to="net.GND" />
+
+    {/* Power-path load sharing: D1 blocks VUSB backfeed; Q2 drain=VBAT, source=VSYS */}
+    <trace from=".D1 > .anode" to="net.VUSB" />
+    <trace from=".D1 > .cathode" to="net.VSYS" />
+    <trace from=".Q2 > .gate" to="net.VUSB" />
+    <trace from=".Q2 > .drain" to="net.VBAT" />
+    <trace from=".Q2 > .source" to="net.VSYS" />
+    <trace from=".R_USB_PD > .pin1" to="net.VUSB" />
+    <trace from=".R_USB_PD > .pin2" to="net.GND" />
+
+    {/* Battery-mode 3.3V LDO disabled whenever VUSB is high */}
+    <trace from=".U_LDO > .VIN" to="net.VSYS" />
+    <trace from=".U_LDO > .GND" to="net.GND" />
+    <trace from=".U_LDO > .VOUT" to="net.V3V3" />
+    <trace from=".R_EN_PU > .pin1" to="net.VSYS" />
+    <trace from=".R_EN_PU > .pin2" to=".U_LDO > .EN" />
+    <trace from=".Q3 > .drain" to=".U_LDO > .EN" />
+    <trace from=".Q3 > .gate" to="net.VUSB" />
+    <trace from=".Q3 > .source" to="net.GND" />
+    <trace from=".C_LDO_IN > .pin1" to="net.VSYS" />
+    <trace from=".C_LDO_IN > .pin2" to="net.GND" />
+    <trace from=".C_LDO_OUT > .pin1" to="net.V3V3" />
+    <trace from=".C_LDO_OUT > .pin2" to="net.GND" />
+
+    {/* LED garland driver fed from VSYS */}
+    <trace from="net.VSYS" to=".R3 > .pin1" />
     <trace from=".R3 > .pin2" to=".J_LED > .LED_POS" />
-
-    {/* Gate drive network: U1.D0_GPIO0 -> R1 -> Q1.gate + R2 pull-down */}
-    <trace from=".U1 > .D0_GPIO0" to=".R1 > .pin1" />
+    <trace from=".J_LED > .LED_NEG" to=".Q1 > .drain" />
+    <trace from=".Q1 > .source" to="net.GND" />
     <trace from=".R1 > .pin2" to=".Q1 > .gate" />
     <trace from=".R1 > .pin2" to=".R2 > .pin1" />
     <trace from=".R2 > .pin2" to="net.GND" />
-
-    {/* Low-side MOSFET switching of LED garland */}
-    <trace from=".J_LED > .LED_NEG" to=".Q1 > .drain" />
-    <trace from=".Q1 > .source" to="net.GND" />
-
-    {/* Common ground ties */}
-    <trace from=".J_BAT > .GND" to="net.GND" />
-    <trace from=".U1 > .GND" to="net.GND" />
-    <trace from=".J_XIAO_BAT > .BAT_NEG" to="net.GND" />
   </board>
 );
