@@ -14,8 +14,15 @@ export default () => (
   <board
     width="45mm"
     height="35mm"
+    schSheetName="Main"
     pcbStyle={{ viaPadDiameter: "0.6mm", viaHoleDiameter: "0.3mm" }}
   >
+    <schematicsheet
+      name="Main"
+      displayName="Zigbee Garland Controller"
+      sheetIndex={0}
+      sheetSize="ANSI_B"
+    />
     <net name="VUSB" isPowerNet />
     <net name="VBAT" isPowerNet />
     <net name="VSYS" isPowerNet />
@@ -94,6 +101,12 @@ export default () => (
         pin6: "D5_SCL",
         pin7: "D6_TX",
       }}
+      pinAttributes={{
+        D3_GPIO21: { doNotConnect: true },
+        D4_SDA: { doNotConnect: true },
+        D5_SCL: { doNotConnect: true },
+        D6_TX: { doNotConnect: true },
+      }}
       schFacingDirection="right"
       schWidth={1.055}
       schX={2.22}
@@ -117,6 +130,12 @@ export default () => (
         pin5: "D9_MISO",
         pin6: "D8_SCK",
         pin7: "D7_RX",
+      }}
+      pinAttributes={{
+        D10_MOSI: { doNotConnect: true },
+        D9_MISO: { doNotConnect: true },
+        D8_SCK: { doNotConnect: true },
+        D7_RX: { doNotConnect: true },
       }}
       schFacingDirection="left"
       schWidth={0.96}
@@ -464,6 +483,7 @@ export default () => (
       manufacturerPartNumber="SK12D07VG4"
       supplierPartNumbers={{ jlcpcb: ["C393937"] }}
       footprint="kicad:Button_Switch_THT/SW_Slide_SPDT_Angled_CK_OS102011MA1Q"
+      noConnect={["pin3"]}
       schX={14.5}
       schY={7.5}
       pcbX={-11.5}
@@ -507,7 +527,7 @@ export default () => (
     </connector>
 
     {/* Battery input through disconnect switch to VBAT rail */}
-    <trace from=".J_BAT > .BAT_RAW" to=".SW1 > .pin1" />
+    <trace name="BAT_RAW" from=".J_BAT > .BAT_RAW" to=".SW1 > .pin1" />
     <trace from=".SW1 > .pin2" to="net.VBAT" />
     <trace from=".J_BAT > .GND" to="net.GND" />
 
@@ -515,21 +535,25 @@ export default () => (
     <trace from=".J_XIAO_R > .5V" to="net.VUSB" />
     <trace from=".J_XIAO_R > .GND" to="net.GND" />
     <trace from=".J_XIAO_R > .3V3" to="net.V3V3" />
-    <trace from=".J_XIAO_L > .D0_GPIO0" to=".R1 > .pin1" />
+    <trace name="LED_PWM" from=".J_XIAO_L > .D0_GPIO0" to=".R1 > .pin1" />
 
     {/* Onboard LiPo charger (MCP73831) */}
     <trace from=".U_CHG > .VDD" to="net.VUSB" />
     <trace from=".U_CHG > .VSS" to="net.GND" />
     <trace from=".U_CHG > .VBAT" to="net.VBAT" />
-    <trace from=".U_CHG > .PROG" to=".R_PROG > .pin1" />
+    <trace name="CHG_PROG" from=".U_CHG > .PROG" to=".R_PROG > .pin1" />
     <trace from=".R_PROG > .pin2" to="net.GND" />
     <trace from=".C_CHG_IN > .pin1" to="net.VUSB" />
     <trace from=".C_CHG_IN > .pin2" to="net.GND" />
     <trace from=".C_CHG_BAT > .pin1" to="net.VBAT" />
     <trace from=".C_CHG_BAT > .pin2" to="net.GND" />
-    <trace from=".R_CHG_LED > .pin1" to=".U_CHG > .VDD" />
-    <trace from=".R_CHG_LED > .pin2" to=".LED_CHG > .anode" />
-    <trace from=".LED_CHG > .cathode" to=".U_CHG > .STAT" />
+    <trace name="CHG_LED_VDD" from=".R_CHG_LED > .pin1" to=".U_CHG > .VDD" />
+    <trace
+      name="CHG_LED_ANODE"
+      from=".R_CHG_LED > .pin2"
+      to=".LED_CHG > .anode"
+    />
+    <trace name="CHG_STAT" from=".LED_CHG > .cathode" to=".U_CHG > .STAT" />
 
     {/* Power-path load sharing: D1 blocks VUSB backfeed; Q2 drain=VBAT, source=VSYS */}
     <trace from=".D1 > .anode" to="net.VUSB" />
@@ -545,8 +569,8 @@ export default () => (
     <trace from=".U_LDO > .GND" to="net.GND" />
     <trace from=".U_LDO > .VOUT" to="net.V3V3" />
     <trace from=".R_EN_PU > .pin1" to="net.VSYS" />
-    <trace from=".R_EN_PU > .pin2" to=".U_LDO > .EN" />
-    <trace from=".Q3 > .drain" to=".U_LDO > .EN" />
+    <trace name="LDO_EN_PU" from=".R_EN_PU > .pin2" to=".U_LDO > .EN" />
+    <trace name="LDO_EN_DRV" from=".Q3 > .drain" to=".U_LDO > .EN" />
     <trace from=".Q3 > .gate" to="net.VUSB" />
     <trace from=".Q3 > .source" to="net.GND" />
     <trace from=".C_LDO_IN > .pin1" to="net.VSYS" />
@@ -556,29 +580,41 @@ export default () => (
 
     {/* Switched battery voltage sense divider: D2_GPIO2 high enables Q5->Q4, D1_GPIO1 reads VBAT/2 */}
     <trace from=".Q4 > .source" to="net.VBAT" />
-    <trace from=".R_BAT_PU > .pin1" to=".Q4 > .source" />
-    <trace from=".R_BAT_PU > .pin2" to=".Q4 > .gate" />
-    <trace from=".Q5 > .drain" to=".Q4 > .gate" />
+    <trace name="BAT_SENSE_SRC" from=".R_BAT_PU > .pin1" to=".Q4 > .source" />
+    <trace name="BAT_SENSE_PU" from=".R_BAT_PU > .pin2" to=".Q4 > .gate" />
+    <trace name="BAT_SENSE_GATE" from=".Q5 > .drain" to=".Q4 > .gate" />
     <trace from=".Q5 > .source" to="net.GND" />
     <trace from=".J_XIAO_L > .D2_GPIO2" to="net.BAT_SENSE_EN" />
     <trace from=".Q5 > .gate" to="net.BAT_SENSE_EN" />
-    <trace from=".R_BAT_EN_PD > .pin1" to=".Q5 > .gate" />
+    <trace name="BAT_SENSE_PD" from=".R_BAT_EN_PD > .pin1" to=".Q5 > .gate" />
     <trace from=".R_BAT_EN_PD > .pin2" to="net.GND" />
-    <trace from=".Q4 > .drain" to=".R_BAT_TOP > .pin1" />
-    <trace from=".R_BAT_TOP > .pin2" to=".J_XIAO_L > .D1_GPIO1" />
-    <trace from=".R_BAT_TOP > .pin2" to=".R_BAT_BOT > .pin1" />
+    <trace name="BAT_SENSE_SW" from=".Q4 > .drain" to=".R_BAT_TOP > .pin1" />
+    <trace
+      name="BAT_ADC"
+      from=".R_BAT_TOP > .pin2"
+      to=".J_XIAO_L > .D1_GPIO1"
+    />
+    <trace
+      name="BAT_DIV_MID"
+      from=".R_BAT_TOP > .pin2"
+      to=".R_BAT_BOT > .pin1"
+    />
     <trace from=".R_BAT_BOT > .pin2" to="net.GND" />
-    <trace from=".R_BAT_TOP > .pin2" to=".C_BAT_ADC > .pin1" />
+    <trace
+      name="BAT_ADC_FILT"
+      from=".R_BAT_TOP > .pin2"
+      to=".C_BAT_ADC > .pin1"
+    />
     <trace from=".C_BAT_ADC > .pin2" to="net.GND" />
 
     {/* LED garland driver fed from VSYS through SW2 cutoff switch */}
     <trace from="net.VSYS" to=".SW2 > .pin1" />
-    <trace from=".SW2 > .pin2" to=".R3 > .pin1" />
-    <trace from=".R3 > .pin2" to=".J_LED > .LED_POS" />
-    <trace from=".J_LED > .LED_NEG" to=".Q1 > .drain" />
+    <trace name="LED_SW_OUT" from=".SW2 > .pin2" to=".R3 > .pin1" />
+    <trace name="LED_POS" from=".R3 > .pin2" to=".J_LED > .LED_POS" />
+    <trace name="LED_NEG" from=".J_LED > .LED_NEG" to=".Q1 > .drain" />
     <trace from=".Q1 > .source" to="net.GND" />
-    <trace from=".R1 > .pin2" to=".Q1 > .gate" />
-    <trace from=".R1 > .pin2" to=".R2 > .pin1" />
+    <trace name="LED_GATE" from=".R1 > .pin2" to=".Q1 > .gate" />
+    <trace name="LED_GATE_PD" from=".R1 > .pin2" to=".R2 > .pin1" />
     <trace from=".R2 > .pin2" to="net.GND" />
   </board>
 );

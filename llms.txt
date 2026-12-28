@@ -10,6 +10,11 @@
 - [AGENTS.md](AGENTS.md): Repository conventions, `.env` default board rule, TDD board workflow, and agentic tool guidelines.
 - [llms-full.txt](llms-full.txt): Single-file consolidated documentation, board specs, harness APIs, task reference, and release pipeline details.
 - [Skills Catalog](.agents/skills_catalog.md): Index of repository-scoped agent skills and their associated commands.
+- [Zensical Site](zensical.toml): Static documentation site configuration (`https://nicholaswilde.io/tscircuit-boards`) with separate pages per board.
+- [Docs Home](docs/index.md): Documentation site landing page and board catalog linking to per-board pages and full interactive viewer.
+- [Docs Workflow](docs/workflow.md): TDD board workflow, task reference, and CI/Pages/release overview.
+- [Zigbee Garland Controller Page](docs/boards/zigbee-garland-controller.md): Dedicated board page with tabbed PCB, schematic, 3D, and interactive viewer embeds.
+- [Example LED Page](docs/boards/example-led.md): Dedicated board page with tabbed PCB, schematic, 3D, and interactive viewer embeds.
 
 ## Boards
 
@@ -39,7 +44,11 @@
 - [scripts/release.sh](scripts/release.sh): Per-board release script supporting `--dry-run`, semver bumps, `task verify`, `board.json` update, annotated tagging, and atomic push.
 - [scripts/release_summary.py](scripts/release_summary.py): Scoped release notes generator (`boards/<board>` + `lib/`) with ref deduplication, `--thanks`, and in-place GitHub release updates.
 - [scripts/test_release_summary.py](scripts/test_release_summary.py): Stdlib `unittest` suite covering tag inference, range resolution, categorization, refs, and special thanks.
+- [scripts/prepare_docs_assets.py](scripts/prepare_docs_assets.py): Copies board preview images and builds per-board interactive viewer HTML files for Zensical.
+- [scripts/test_prepare_docs_assets.py](scripts/test_prepare_docs_assets.py): Stdlib `unittest` suite covering board discovery, viewer scoping, and asset staging.
+- [pyproject.toml](pyproject.toml): `uv`-managed Python environment declaring `zensical>=0.0.45`.
 - [CI Workflow](.github/workflows/ci.yml): PR and `main` checks running Biome, `tsc`, Bun tests with LCOV Coveralls upload, `tsci build`, and containerized KiCad 9 DRC.
+- [Docs Workflow](.github/workflows/docs.yml): Split `build`/`deploy` GitHub Pages workflow building board diagrams, per-board interactive viewers, and Zensical site.
 - [Release Workflow](.github/workflows/release.yml): Tag-triggered (`*/v*`) per-board validation, KiCad 9 DRC, fab artifact export from `circuit.json`, checksums, and draft-to-publish release flow.
 
 ## Agent Skills

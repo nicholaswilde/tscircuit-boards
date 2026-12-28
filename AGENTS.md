@@ -167,6 +167,7 @@ NEVER commit or stage sensitive credentials or secrets:
 - Prefer standard SMD footprints (`0603`, `0805`, `soic8`) or explicit `jlcpcb:C...` / `kicad:...` references.
 - **Quotes & BOMs (`tsci quote` / `circuithub`)**: Default to offline estimates at minimum quantities (`bunx tsci quote estimate boards/<board>/index.circuit.tsx --quantity 5 --assembled 2` for JLCPCB; `--circuithub --quantity 1` for CircuitHub) unless user asks otherwise; use `circuithub` skill (and `dist/boards/<board>/index/kicad/`) for live quotes, BOM inspection, and part sourcing.
 - **Default Board (`.env`)**: When user asks to update, inspect, test, or build a board without naming one, read `BOARD` from root `.env` (extract `BOARD=` only; never print unrelated keys or commit `.env`) and target `boards/<BOARD>/`. If `.env` or `BOARD` is unset, ask user once and remember chosen board for remainder of conversation.
+- **Schematic Sheets**: Always pair `<schematicsheet name="Main" ... />` with matching `schSheetName="Main"` on `<board>` (or per group/component). Omitting `schSheetName` leaves `schematic_component.schematic_sheet_id` as `undefined`, causing `circuit-to-svg` to render empty sheet border.
 
 ## Workflow (Red -> Green -> Refactor)
 
@@ -175,6 +176,7 @@ NEVER commit or stage sensitive credentials or secrets:
    - Board dimensions and mounting constraints
    - Required components, values, and footprints
    - Required nets/traces and zero `_error` / `@tscircuit/checks` DRC violations
+   - Every `schematic_component.schematic_sheet_id` matches declared `schematic_sheet.schematic_sheet_id`
    - Electrical/SPICE behavior via `simulateBoard` (`ngspice`) when applicable
    - Run `rtk task test:board BOARD=<board-name>` and confirm the new tests fail.
 3. **Green (Implement):** Edit `boards/<board-name>/index.circuit.tsx` (extracting shared blocks into `lib/` with their own `*.test.tsx`) until `rtk task test:board BOARD=<board-name>` passes.

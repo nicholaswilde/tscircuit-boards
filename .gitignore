@@ -14,8 +14,15 @@ coverage.lcov
 htmlcov/
 
 # Python
+.venv/
 __pycache__/
 *.py[cod]
+
+# Docs (Zensical generated outputs)
+.cache/
+site/
+docs/assets/boards/
+docs/viewer/
 
 # Environment variables
 .env

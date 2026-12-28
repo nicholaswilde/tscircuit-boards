@@ -104,9 +104,27 @@ function areConnected(json: CircuitJson, a?: string, b?: string) {
 
 describe("zigbee-garland-controller board", () => {
   test("compiles with zero circuit errors and passes DRC checks", async () => {
-    const { errors, drcErrors } = await renderCircuit(<Board />);
+    const { json, errors, drcErrors } = await renderCircuit(<Board />);
     expect(errors).toEqual([]);
     expect(drcErrors).toEqual([]);
+    const warningTypes = new Set([
+      "source_unnamed_trace_warning",
+      "source_pin_missing_trace_warning",
+      "schematic_missing_sheet_warning",
+      "schematic_element_outside_sheet_warning",
+    ]);
+    expect(json.filter((el) => warningTypes.has(el.type))).toEqual([]);
+    const sheet = json.find((el) => el.type === "schematic_sheet");
+    expect(sheet).toBeDefined();
+    const schComponents = json.filter(
+      (el) => el.type === "schematic_component",
+    );
+    expect(schComponents.length).toBeGreaterThan(0);
+    if (sheet && sheet.type === "schematic_sheet") {
+      for (const comp of schComponents) {
+        expect(comp.schematic_sheet_id).toBe(sheet.schematic_sheet_id);
+      }
+    }
   });
 
   test("meets board dimension constraints (45mm x 35mm)", async () => {

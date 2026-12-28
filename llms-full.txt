@@ -305,6 +305,15 @@ Formatting:
 
 Coveralls dashboard: `https://coveralls.io/github/nicholaswilde/tscircuit-boards?branch=main` (enable the repo at `https://coveralls.io/repos/new`).
 
+## Documentation Site (Zensical + GitHub Pages)
+
+- **Config:** `zensical.toml` (`site_url = "https://nicholaswilde.io/tscircuit-boards"`, light/dark toggle, `pymdownx.tabbed`, `admonition`, `tables`, `superfences`, `magiclink`) and `pyproject.toml` (`zensical>=0.0.45`, managed via `uv`).
+- **Pages:** `docs/index.md` (catalog), `docs/workflow.md` (TDD/CI/tasks), `docs/boards/zigbee-garland-controller.md`, and `docs/boards/example-led.md` — each board page embeds tabbed static previews (`pcb.svg`, `schematic.svg`, `3d.png`) and a board-scoped interactive viewer `<iframe>` (`../viewer/<board>.html`, rewritten to `../../viewer/<board>.html` in `site/boards/<board>/index.html`).
+- **Asset Generator:** `scripts/prepare_docs_assets.py` (tested by `scripts/test_prepare_docs_assets.py`) discovers boards via `boards/*/board.json`, copies preview images and `circuit.json` from `dist/`, generates per-board single-table BOMs including DNP parts (`dist/boards/<board>/index/bom.md` via `pymdownx.snippets` + downloadable `docs/assets/boards/<board>/bom.csv`), and rewrites `dist/index.html` into per-board `docs/viewer/<board>.html` pages with `TSCIRCUIT_RUNFRAME_STATIC_FILE_LIST` narrowed to that board.
+- **Tasks:** `task docs:assets` (`bunx tsci build --all-images --site --use-cdn-javascript` + `uv run scripts/prepare_docs_assets.py`), `task docs:build` (`uv run zensical build --clean`), and `task docs:serve` (local dev server on port 8000).
+- **Workflow (`.github/workflows/docs.yml`):** Split `build` (`checkout@v6`, `configure-pages@v6`, `setup-bun@v2`, `setup-uv@v10.4.0`, `tsci build --all-images --site --use-cdn-javascript`, `prepare_docs_assets.py`, `zensical build --clean`, `upload-pages-artifact@v5`) and `deploy` (`needs: build`, `deploy-pages@v5`) jobs deploying to GitHub Pages.
+- **Generated / Ignored Paths:** `.venv/`, `site/`, `docs/assets/boards/`, and `docs/viewer/` are gitignored and rebuilt on demand / in CI.
+
 ## License & Author
 
 - **License:** [Apache License 2.0](LICENSE)

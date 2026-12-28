@@ -1,0 +1,8 @@
+[project]
+name = "tscircuit-boards"
+version = "0.1.0"
+description = "tscircuit-boards static documentation site environment"
+requires-python = ">=3.12"
+dependencies = [
+  "zensical>=0.0.45",
+]

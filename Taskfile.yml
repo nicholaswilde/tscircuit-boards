@@ -215,7 +215,25 @@ tasks:
       - coveralls report coverage/lcov.info -n -r "{{.COVERALLS_REPO_TOKEN}}"
     silent: true
 
-  clean:
-    desc: Remove build and coverage artifacts
+  docs:assets:
+    desc: Build board preview images/site and prepare Zensical docs assets
     cmds:
-      - rm -rf dist coverage lcov.info
+      - bunx tsci build --all-images --site --use-cdn-javascript
+      - uv run scripts/prepare_docs_assets.py
+
+  docs:build:
+    desc: Build Zensical static documentation site into site/
+    cmds:
+      - task: docs:assets
+      - uv run zensical build --clean
+
+  docs:serve:
+    desc: Prepare board assets and serve Zensical documentation site locally
+    cmds:
+      - task: docs:assets
+      - uv run zensical serve --dev-addr 0.0.0.0:8000
+
+  clean:
+    desc: Remove build, docs, and coverage artifacts
+    cmds:
+      - rm -rf dist coverage lcov.info site docs/assets/boards docs/viewer
