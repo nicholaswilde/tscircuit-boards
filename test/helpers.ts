@@ -8,6 +8,7 @@ import {
   type ReactElement,
   type ReactNode,
 } from "react";
+import { createKicadFootprintResolver } from "./kicad";
 import { createLocalNgspiceEngine, isNgspiceAvailable } from "./ngspice";
 
 type CircuitElement = ReturnType<
@@ -16,9 +17,14 @@ type CircuitElement = ReturnType<
 
 export async function renderCircuit(element: ReactElement) {
   const circuit = new Circuit({
-    platform: isNgspiceAvailable()
-      ? { spiceEngineMap: { ngspice: createLocalNgspiceEngine() } }
-      : undefined,
+    platform: {
+      footprintLibraryMap: {
+        kicad: createKicadFootprintResolver(),
+      },
+      ...(isNgspiceAvailable()
+        ? { spiceEngineMap: { ngspice: createLocalNgspiceEngine() } }
+        : {}),
+    },
   });
   circuit.add(element);
   await circuit.renderUntilSettled();

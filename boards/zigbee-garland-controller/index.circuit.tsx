@@ -3,19 +3,25 @@ export default () => (
     <net name="VBAT" isPowerNet />
     <net name="GND" isGroundNet />
 
-    <pinheader
+    <connector
       name="J_BAT"
-      pinCount={2}
-      pitch="2.0mm"
-      footprint="pinrow2_p2.0mm_nopinlabels"
+      standard="jst_ph"
+      manufacturerPartNumber="S2B-PH-K-S(LF)(SN)"
+      supplierPartNumbers={{ jlcpcb: ["C173752"] }}
+      footprint="kicad:Connector_JST/JST_PH_S2B-PH-K_1x02_P2.00mm_Horizontal"
       pinLabels={{ pin1: "BAT_RAW", pin2: "GND" }}
-      schWidth={1.0}
+      schPinArrangement={{
+        topSide: { direction: "left-to-right", pins: ["BAT_RAW"] },
+        bottomSide: { direction: "left-to-right", pins: ["GND"] },
+      }}
       schX={-12}
-      schY={3}
-      pcbX={-18}
-      pcbY={8}
-      pcbRotation={90}
-    />
+      schY={1.5}
+      pcbX={-15.5}
+      pcbY={9}
+      pcbRotation={-90}
+    >
+      <footprint insertionDirection="from_bottom" />
+    </connector>
 
     <switch
       name="SW1"

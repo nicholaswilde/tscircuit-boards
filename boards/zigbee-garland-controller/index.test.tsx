@@ -92,7 +92,12 @@ describe("zigbee-garland-controller board", () => {
     const { components } = await renderCircuit(<Board />);
     const byName = Object.fromEntries(components.map((c) => [c.name, c]));
 
-    expect(byName.J_BAT).toMatchObject({ ftype: "simple_pin_header" });
+    expect(byName.J_BAT).toMatchObject({
+      ftype: "simple_connector",
+      standard: "jst_ph",
+      manufacturer_part_number: "S2B-PH-K-S(LF)(SN)",
+      supplier_part_numbers: { jlcpcb: ["C173752"] },
+    });
     expect(byName.SW1).toMatchObject({ ftype: "simple_switch" });
     expect(byName.U1).toMatchObject({ ftype: "simple_chip" });
     expect(byName.J_XIAO_BAT).toMatchObject({ ftype: "simple_pin_header" });
@@ -110,6 +115,37 @@ describe("zigbee-garland-controller board", () => {
     });
     expect(byName.Q1).toMatchObject({ ftype: "simple_mosfet" });
     expect(byName.J_LED).toMatchObject({ ftype: "simple_pin_header" });
+  });
+
+  test("orients J_BAT JST-PH connector side-entry from left edge with 3D model", async () => {
+    const { json, components } = await renderCircuit(<Board />);
+    const jBat = components.find((c) => c.name === "J_BAT");
+    expect(jBat).toBeDefined();
+
+    const pcbComp = json.find(
+      (el) =>
+        el.type === "pcb_component" &&
+        el.source_component_id === jBat?.source_component_id,
+    );
+    expect(pcbComp?.type).toBe("pcb_component");
+    if (pcbComp?.type === "pcb_component") {
+      expect(pcbComp.insertion_direction).toBe("from_left");
+    }
+
+    const cadComp = json.find(
+      (el) =>
+        el.type === "cad_component" &&
+        el.source_component_id === jBat?.source_component_id,
+    );
+    expect(cadComp?.type).toBe("cad_component");
+    if (cadComp?.type === "cad_component") {
+      expect(cadComp.model_step_url).toContain(
+        "JST_PH_S2B-PH-K_1x02_P2.00mm_Horizontal.step",
+      );
+      expect(cadComp.model_wrl_url).toContain(
+        "JST_PH_S2B-PH-K_1x02_P2.00mm_Horizontal.wrl",
+      );
+    }
   });
 
   test("defines required VBAT and GND nets", async () => {
