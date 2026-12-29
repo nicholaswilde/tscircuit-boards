@@ -148,7 +148,7 @@ jobs:
           VERSION="${{ steps.meta.outputs.version }}"
           DIST_DIR="dist/boards/${BOARD}/index"
           CIRCUIT_JSON="${DIST_DIR}/circuit.json"
-          OUT_DIR="release-assets"
+          OUT_DIR="${GITHUB_WORKSPACE}/release-assets"
 
           if [ ! -f "$CIRCUIT_JSON" ]; then
             echo "Missing built circuit.json: ${CIRCUIT_JSON}"
@@ -204,7 +204,7 @@ jobs:
             fi
           done
 
-          (cd "$BUNDLE_ROOT" && zip -r "${GITHUB_WORKSPACE}/${OUT_DIR}/${BOARD}-v${VERSION}.zip" "${BOARD}-v${VERSION}")
+          (cd "$BUNDLE_ROOT" && zip -r "${OUT_DIR}/${BOARD}-v${VERSION}.zip" "${BOARD}-v${VERSION}")
 
           (cd "$OUT_DIR" && sha256sum -- * | sort -k2 > SHA256SUMS && sha256sum -c SHA256SUMS)
 
