@@ -75,6 +75,8 @@ export default () => (
     <switch
       name="SW1"
       type="spst"
+      manufacturerPartNumber="PZ254V-11-02P"
+      supplierPartNumbers={{ jlcpcb: ["C492401"] }}
       footprint="pinrow2"
       schRotation={90}
       schX={-13.5}
@@ -146,7 +148,10 @@ export default () => (
       doNotPlace
     />
 
-    {/* Onboard LiPo charger (MCP73831T-2ACI/OT, ~213mA with 4.7k PROG) */}
+    {/* Onboard LiPo charger (MCP73831T-2ACI/OT, ~213mA with 4.7k PROG).
+        Note: MCP73831 STAT is tri-state push-pull to VUSB (5V); do NOT wire
+        directly to a 3.3V ESP32-C6 GPIO (exceeds 3.6V abs max). Switch to
+        open-drain MCP73832 or add a divider/clamp if adding HA charge sense. */}
     <chip
       name="U_CHG"
       manufacturerPartNumber="MCP73831T-2ACI/OT"
@@ -178,6 +183,8 @@ export default () => (
     <resistor
       name="R_PROG"
       resistance="4.7kohm"
+      manufacturerPartNumber="0805W8F4701T5E"
+      supplierPartNumbers={{ jlcpcb: ["C17673"] }}
       footprint="0805"
       schRotation={270}
       schX={-10.5}
@@ -190,6 +197,8 @@ export default () => (
     <capacitor
       name="C_CHG_IN"
       capacitance="4.7uF"
+      manufacturerPartNumber="CL21A475KAQNNNE"
+      supplierPartNumbers={{ jlcpcb: ["C1779"] }}
       footprint="0805"
       schRotation={270}
       schX={-11.5}
@@ -201,6 +210,8 @@ export default () => (
     <capacitor
       name="C_CHG_BAT"
       capacitance="4.7uF"
+      manufacturerPartNumber="CL21A475KAQNNNE"
+      supplierPartNumbers={{ jlcpcb: ["C1779"] }}
       footprint="0805"
       schRotation={270}
       schX={-4.5}
@@ -213,6 +224,8 @@ export default () => (
     <resistor
       name="R_CHG_LED"
       resistance="1kohm"
+      manufacturerPartNumber="0805W8F1001T5E"
+      supplierPartNumbers={{ jlcpcb: ["C17513"] }}
       footprint="0805"
       schRotation={270}
       schX={-2}
@@ -223,11 +236,11 @@ export default () => (
 
     <led
       name="LED_CHG"
-      color="orange"
-      manufacturerPartNumber="LTST-C170KFKT"
-      supplierPartNumbers={{ jlcpcb: ["C284931"] }}
+      color="yellow"
+      manufacturerPartNumber="KT-0805Y"
+      supplierPartNumbers={{ jlcpcb: ["C2296"] }}
       footprint="0805"
-      pinLabels={{ pin1: "cathode", pin2: "anode" }}
+      pinLabels={{ pin1: "anode", pin2: "cathode" }}
       schRotation={270}
       schX={-2}
       schY={6.5}
@@ -235,12 +248,12 @@ export default () => (
       pcbY={14}
     />
 
-    {/* Power-path load sharing: silicon diode (VSYS ~4.2V on USB) + P-MOSFET */}
+    {/* Power-path load sharing: Schottky diode (VSYS > 4.2V on USB) + P-MOSFET */}
     <diode
       name="D1"
-      manufacturerPartNumber="M7"
-      supplierPartNumbers={{ jlcpcb: ["C95872"] }}
-      footprint="sma"
+      manufacturerPartNumber="B5819W"
+      supplierPartNumbers={{ jlcpcb: ["C8598"] }}
+      footprint="sod123"
       pinLabels={{ pin1: "cathode", pin2: "anode" }}
       schX={-8}
       schY={0.5}
@@ -266,6 +279,8 @@ export default () => (
     <resistor
       name="R_USB_PD"
       resistance="10kohm"
+      manufacturerPartNumber="0805W8F1002T5E"
+      supplierPartNumbers={{ jlcpcb: ["C17414"] }}
       footprint="0805"
       schRotation={270}
       schX={-11.5}
@@ -274,7 +289,8 @@ export default () => (
       pcbY={12.0}
     />
 
-    {/* Battery-mode 3.3V LDO (no active output discharge) + USB-disable inverter */}
+    {/* Battery-mode 3.3V LDO (no active output discharge) + USB-disable inverter.
+        Proto note: measure XIAO SGM6029 backfeed sleep current on 3V3 rail. */}
     <chip
       name="U_LDO"
       manufacturerPartNumber="RT9013-33GB"
@@ -305,8 +321,8 @@ export default () => (
 
     <mosfet
       name="Q3"
-      manufacturerPartNumber="2N7002"
-      supplierPartNumbers={{ jlcpcb: ["C8545"] }}
+      manufacturerPartNumber="AO3400A"
+      supplierPartNumbers={{ jlcpcb: ["C20917"] }}
       channelType="n"
       mosfetMode="enhancement"
       footprint="sot23"
@@ -320,6 +336,8 @@ export default () => (
     <resistor
       name="R_EN_PU"
       resistance="100kohm"
+      manufacturerPartNumber="0805W8F1003T5E"
+      supplierPartNumbers={{ jlcpcb: ["C149504"] }}
       footprint="0805"
       schRotation={270}
       schX={-4}
@@ -331,6 +349,8 @@ export default () => (
     <capacitor
       name="C_LDO_IN"
       capacitance="1uF"
+      manufacturerPartNumber="CL21B105KBFNNNE"
+      supplierPartNumbers={{ jlcpcb: ["C28323"] }}
       footprint="0805"
       schRotation={270}
       schX={-4}
@@ -342,6 +362,8 @@ export default () => (
     <capacitor
       name="C_LDO_OUT"
       capacitance="10uF"
+      manufacturerPartNumber="CL21A106KAYNNNE"
+      supplierPartNumbers={{ jlcpcb: ["C15850"] }}
       footprint="0805"
       schRotation={270}
       schX={1.5}
@@ -349,6 +371,20 @@ export default () => (
       pcbX={2.2}
       pcbY={-1.5}
       pcbRotation={90}
+    />
+
+    <capacitor
+      name="C_3V3_BULK"
+      capacitance="22uF"
+      manufacturerPartNumber="CL21A226MAQNNNE"
+      supplierPartNumbers={{ jlcpcb: ["C45783"] }}
+      footprint="0805"
+      schRotation={270}
+      schX={2.9}
+      schY={-4}
+      pcbX={2.0}
+      pcbY={1.8}
+      pcbRotation={0}
     />
 
     {/* Switched zero-drain battery voltage sense divider (D2_GPIO2 enable -> D1_GPIO1 ADC) */}
@@ -368,8 +404,8 @@ export default () => (
 
     <mosfet
       name="Q5"
-      manufacturerPartNumber="2N7002"
-      supplierPartNumbers={{ jlcpcb: ["C8545"] }}
+      manufacturerPartNumber="AO3400A"
+      supplierPartNumbers={{ jlcpcb: ["C20917"] }}
       channelType="n"
       mosfetMode="enhancement"
       footprint="sot23"
@@ -383,6 +419,8 @@ export default () => (
     <resistor
       name="R_BAT_PU"
       resistance="100kohm"
+      manufacturerPartNumber="0805W8F1003T5E"
+      supplierPartNumbers={{ jlcpcb: ["C149504"] }}
       footprint="0805"
       schRotation={270}
       schX={-16.5}
@@ -395,6 +433,8 @@ export default () => (
     <resistor
       name="R_BAT_EN_PD"
       resistance="100kohm"
+      manufacturerPartNumber="0805W8F1003T5E"
+      supplierPartNumbers={{ jlcpcb: ["C149504"] }}
       footprint="0805"
       schRotation={270}
       schX={-20.5}
@@ -407,6 +447,8 @@ export default () => (
     <resistor
       name="R_BAT_TOP"
       resistance="10kohm"
+      manufacturerPartNumber="0805W8F1002T5E"
+      supplierPartNumbers={{ jlcpcb: ["C17414"] }}
       footprint="0805"
       schRotation={270}
       schX={-10.5}
@@ -419,6 +461,8 @@ export default () => (
     <resistor
       name="R_BAT_BOT"
       resistance="10kohm"
+      manufacturerPartNumber="0805W8F1002T5E"
+      supplierPartNumbers={{ jlcpcb: ["C17414"] }}
       footprint="0805"
       schRotation={270}
       schX={-10.5}
@@ -431,6 +475,8 @@ export default () => (
     <capacitor
       name="C_BAT_ADC"
       capacitance="100nF"
+      manufacturerPartNumber="CC0805KRX7R9BB104"
+      supplierPartNumbers={{ jlcpcb: ["C49678"] }}
       footprint="0805"
       schRotation={270}
       schX={-8.5}
@@ -444,6 +490,8 @@ export default () => (
     <resistor
       name="R1"
       resistance="220ohm"
+      manufacturerPartNumber="0805W8F2200T5E"
+      supplierPartNumbers={{ jlcpcb: ["C17557"] }}
       footprint="0805"
       schX={10.5}
       schY={3.5}
@@ -454,6 +502,8 @@ export default () => (
     <resistor
       name="R2"
       resistance="10kohm"
+      manufacturerPartNumber="0805W8F1002T5E"
+      supplierPartNumbers={{ jlcpcb: ["C17414"] }}
       footprint="0805"
       schRotation={270}
       schX={12.5}
@@ -482,29 +532,121 @@ export default () => (
       type="spdt"
       manufacturerPartNumber="SK12D07VG4"
       supplierPartNumbers={{ jlcpcb: ["C393937"] }}
-      footprint="kicad:Button_Switch_THT/SW_Slide_SPDT_Angled_CK_OS102011MA1Q"
       noConnect={["pin3"]}
       schX={14.5}
       schY={7.5}
-      pcbX={-11.5}
-      pcbY={-10.75}
+      pcbX={-9.5}
+      pcbY={-12.0}
       doNotPlace
-    >
-      <footprint
-        insertionDirection="from_above"
-        cutoutApertureDirection="from_bottom"
-      />
-    </switch>
+      footprint={
+        <footprint
+          insertionDirection="from_above"
+          cutoutApertureDirection="from_bottom"
+        >
+          <platedhole
+            shape="circle"
+            portHints={["1"]}
+            pcbX={-2}
+            pcbY={0}
+            holeDiameter="0.9mm"
+            outerDiameter="1.5mm"
+          />
+          <platedhole
+            shape="circle"
+            portHints={["2"]}
+            pcbX={0}
+            pcbY={0}
+            holeDiameter="0.9mm"
+            outerDiameter="1.5mm"
+          />
+          <platedhole
+            shape="circle"
+            portHints={["3"]}
+            pcbX={2}
+            pcbY={0}
+            holeDiameter="0.9mm"
+            outerDiameter="1.5mm"
+          />
+          <platedhole
+            shape="pill"
+            pcbX={-4.15}
+            pcbY={0}
+            holeWidth="0.9mm"
+            holeHeight="1.7mm"
+            outerWidth="1.6mm"
+            outerHeight="2.4mm"
+          />
+          <platedhole
+            shape="pill"
+            pcbX={4.15}
+            pcbY={0}
+            holeWidth="0.9mm"
+            holeHeight="1.7mm"
+            outerWidth="1.6mm"
+            outerHeight="2.4mm"
+          />
+          <silkscreenpath
+            route={[
+              { x: -4.35, y: 2.2 },
+              { x: 4.35, y: 2.2 },
+              { x: 4.35, y: -2.2 },
+              { x: -4.35, y: -2.2 },
+              { x: -4.35, y: 2.2 },
+            ]}
+          />
+          <silkscreenpath
+            route={[
+              { x: -2.0, y: -2.2 },
+              { x: -2.0, y: -4.85 },
+              { x: 0, y: -4.85 },
+              { x: 0, y: -2.2 },
+            ]}
+          />
+          <courtyardrect width="9.9mm" height="5.0mm" pcbX={0} pcbY={0} />
+        </footprint>
+      }
+    />
 
+    {/* Parallel 10ohm 1206 (Basic) -> 5.0ohm / 0.5W LED current limit */}
     <resistor
-      name="R3"
-      resistance="4.7ohm"
+      name="R3A"
+      resistance="10ohm"
+      manufacturerPartNumber="1206W4F100JT5E"
+      supplierPartNumbers={{ jlcpcb: ["C17903"] }}
       footprint="1206"
       schRotation={-90}
       schX={16.5}
       schY={6.5}
       pcbX={15.5}
-      pcbY={9}
+      pcbY={10.3}
+    />
+
+    <resistor
+      name="R3B"
+      resistance="10ohm"
+      manufacturerPartNumber="1206W4F100JT5E"
+      supplierPartNumbers={{ jlcpcb: ["C17903"] }}
+      footprint="1206"
+      schRotation={-90}
+      schX={18}
+      schY={6.5}
+      pcbX={15.5}
+      pcbY={7.8}
+    />
+
+    {/* Reverse flyback/ESD clamp across J_LED */}
+    <diode
+      name="D2"
+      manufacturerPartNumber="B5819W"
+      supplierPartNumbers={{ jlcpcb: ["C8598"] }}
+      footprint="sod123"
+      pinLabels={{ pin1: "cathode", pin2: "anode" }}
+      schRotation={90}
+      schX={18.5}
+      schY={3.5}
+      pcbX={14.0}
+      pcbY={-4.5}
+      pcbRotation={180}
     />
 
     <connector
@@ -516,7 +658,7 @@ export default () => (
       schPinArrangement={{
         leftSide: { direction: "top-to-bottom", pins: ["LED_POS", "LED_NEG"] },
       }}
-      schX={19}
+      schX={20.5}
       schY={5.5}
       pcbX={17}
       pcbY={0.5}
@@ -577,6 +719,8 @@ export default () => (
     <trace from=".C_LDO_IN > .pin2" to="net.GND" />
     <trace from=".C_LDO_OUT > .pin1" to="net.V3V3" />
     <trace from=".C_LDO_OUT > .pin2" to="net.GND" />
+    <trace from=".C_3V3_BULK > .pin1" to="net.V3V3" />
+    <trace from=".C_3V3_BULK > .pin2" to="net.GND" />
 
     {/* Switched battery voltage sense divider: D2_GPIO2 high enables Q5->Q4, D1_GPIO1 reads VBAT/2 */}
     <trace from=".Q4 > .source" to="net.VBAT" />
@@ -609,8 +753,12 @@ export default () => (
 
     {/* LED garland driver fed from VSYS through SW2 cutoff switch */}
     <trace from="net.VSYS" to=".SW2 > .pin1" />
-    <trace name="LED_SW_OUT" from=".SW2 > .pin2" to=".R3 > .pin1" />
-    <trace name="LED_POS" from=".R3 > .pin2" to=".J_LED > .LED_POS" />
+    <trace name="LED_SW_OUT_A" from=".SW2 > .pin2" to=".R3A > .pin1" />
+    <trace name="LED_SW_OUT_B" from=".SW2 > .pin2" to=".R3B > .pin1" />
+    <trace name="LED_POS_A" from=".R3A > .pin2" to=".J_LED > .LED_POS" />
+    <trace name="LED_POS_B" from=".R3B > .pin2" to=".J_LED > .LED_POS" />
+    <trace name="LED_FLYBACK_K" from=".D2 > .cathode" to=".J_LED > .LED_POS" />
+    <trace name="LED_FLYBACK_A" from=".D2 > .anode" to=".J_LED > .LED_NEG" />
     <trace name="LED_NEG" from=".J_LED > .LED_NEG" to=".Q1 > .drain" />
     <trace from=".Q1 > .source" to="net.GND" />
     <trace name="LED_GATE" from=".R1 > .pin2" to=".Q1 > .gate" />
