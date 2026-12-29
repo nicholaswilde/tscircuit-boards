@@ -29,9 +29,13 @@ Minimal reference board driving a green 0603 LED through a 330 ohm current-limit
 
 === "Interactive"
 
-    <iframe class="board-viewer" src="../viewer/example-led.html" title="Example LED interactive viewer" loading="lazy"></iframe>
-
-    [Open full-screen interactive viewer](../viewer/example-led.html)
+    <div class="board-viewer-frame">
+      <div class="board-viewer-actions">
+        <button type="button" class="md-button" data-board-viewer-fullscreen aria-pressed="false">Full page</button>
+        <a class="md-button" href="../viewer/example-led.html" target="_blank" rel="noopener noreferrer">Open in new tab</a>
+      </div>
+      <iframe class="board-viewer" src="../viewer/example-led.html" title="Example LED interactive viewer" loading="lazy" allowfullscreen></iframe>
+    </div>
 
 ## :receipt: Bill of Materials
 

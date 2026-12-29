@@ -13,3 +13,40 @@
   border-radius: 6px;
   background: #ffffff;
 }
+
+.board-viewer-frame {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.board-viewer-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.board-viewer-actions .md-button {
+  padding: 0.35em 0.9em;
+  font-size: 0.8em;
+}
+
+.board-viewer-frame.is-fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  width: 100vw;
+  height: 100dvh;
+  padding: 0.75rem;
+  box-sizing: border-box;
+  background: var(--md-default-bg-color);
+}
+
+.board-viewer-frame.is-fullscreen .board-viewer {
+  flex: 1;
+  height: 100%;
+}
+
+body.board-viewer-fullscreen-open {
+  overflow: hidden;
+}

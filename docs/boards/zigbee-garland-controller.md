@@ -60,9 +60,13 @@ Created to replace the existing standalone battery packs on LED garlands and con
 
 === "Interactive"
 
-    <iframe class="board-viewer" src="../viewer/zigbee-garland-controller.html" title="Zigbee Garland Controller interactive viewer" loading="lazy"></iframe>
-
-    [Open full-screen interactive viewer](../viewer/zigbee-garland-controller.html)
+    <div class="board-viewer-frame">
+      <div class="board-viewer-actions">
+        <button type="button" class="md-button" data-board-viewer-fullscreen aria-pressed="false">Full page</button>
+        <a class="md-button" href="../viewer/zigbee-garland-controller.html" target="_blank" rel="noopener noreferrer">Open in new tab</a>
+      </div>
+      <iframe class="board-viewer" src="../viewer/zigbee-garland-controller.html" title="Zigbee Garland Controller interactive viewer" loading="lazy" allowfullscreen></iframe>
+    </div>
 
 ## :receipt: Bill of Materials
 

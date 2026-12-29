@@ -8,6 +8,7 @@ repo_url = "https://github.com/nicholaswilde/tscircuit-boards"
 repo_name = "nicholaswilde/tscircuit-boards"
 edit_uri = "edit/main/docs/"
 extra_css = ["stylesheets/extra.css"]
+extra_javascript = ["javascripts/viewer.js"]
 
 nav = [
   { "Home" = "index.md" },
