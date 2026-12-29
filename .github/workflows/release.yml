@@ -125,7 +125,7 @@ jobs:
         run: |
           set -euo pipefail
           BOARD="${{ steps.meta.outputs.board }}"
-          bunx tsci build "boards/${BOARD}/index.circuit.tsx" --preview-images --pngs
+          bunx tsci build "boards/${BOARD}/index.circuit.tsx" --preview-images
 
       - name: Run KiCad DRC
         shell: bash
