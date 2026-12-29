@@ -12,20 +12,20 @@ Created to replace the existing standalone battery packs on LED garlands and con
 
 ## :clipboard: Specifications
 
-| Property        | Value                                                                       |
-| --------------- | --------------------------------------------------------------------------- |
-| Dimensions      | `45mm x 35mm`                                                               |
-| Version         | `0.1.0`                                                                     |
-| MCU socket      | Seeed Studio XIAO ESP32-C6 (removable 2x(1x7) female headers)               |
-| LiPo charger    | `MCP73831T-2ACI/OT` (~213mA with 4.7k `PROG`, yellow Basic status LED)         |
-| 3.3V LDO        | `RT9013-33GB` (USB-disabled via `AO3400A` inverter, `22uF` bulk decoupling)    |
-| LED load switch | `AO3400A` SOT-23 low-side MOSFET + `B5819W` flyback/ESD clamp across `J_LED`   |
-| LED current lim | `2x 10Ω` 1206 in parallel (`R3A`/`R3B`, `5.0Ω` / `0.5W` total, Basic parts)    |
-| Power-path      | `B5819W` Schottky diode + `AO3401A` P-MOSFET load sharing                      |
-| Battery sense   | Switched zero-drain divider (`AO3401A` + `AO3400A`, `D2` enable -> `D1` ADC)   |
-| Switches        | `SW1` (`PZ254V-11-02P` 1x2 header) + `SW2` (`SK12D07VG4` custom footprint)     |
-| Mounting        | 4x M3 NPTH corner holes (`3.2mm` drill, `6mm` standoff rings)               |
-| Assembly        | SMT populated; THT connectors, switch, and headers marked DNP               |
+| Property        | Value                                                                        |
+| --------------- | ---------------------------------------------------------------------------- |
+| Dimensions      | `45mm x 35mm`                                                                |
+| Version         | `0.1.0`                                                                      |
+| MCU socket      | Seeed Studio XIAO ESP32-C6 (removable 2x(1x7) female headers)                |
+| LiPo charger    | `MCP73831T-2ACI/OT` (~213mA with 4.7k `PROG`, yellow Basic status LED)       |
+| 3.3V LDO        | `RT9013-33GB` (USB-disabled via `AO3400A` inverter, `22uF` bulk decoupling)  |
+| LED load switch | `AO3400A` SOT-23 low-side MOSFET + `B5819W` flyback/ESD clamp across `J_LED` |
+| LED current lim | `2x 10Ω` 1206 in parallel (`R3A`/`R3B`, `5.0Ω` / `0.5W` total, Basic parts)  |
+| Power-path      | `B5819W` Schottky diode + `AO3401A` P-MOSFET load sharing                    |
+| Battery sense   | Switched zero-drain divider (`AO3401A` + `AO3400A`, `D2` enable -> `D1` ADC) |
+| Switches        | `SW1` (`PZ254V-11-02P` 1x2 header) + `SW2` (`SK12D07VG4` custom footprint)   |
+| Mounting        | 4x M3 NPTH corner holes (`3.2mm` drill, `6mm` standoff rings)                |
+| Assembly        | SMT populated; THT connectors, switch, and headers marked DNP                |
 
 !!! note "Through-Hole Components (DNP)"
 
