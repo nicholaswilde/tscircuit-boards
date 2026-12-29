@@ -31,6 +31,7 @@ Created to replace the existing standalone battery packs on LED garlands and con
 | Silkscreen       | `J_BAT`/`J_LED` `+`/`-` polarity, `BAT SW` (`SW1`), `LED ON/OFF` (`SW2`)     |
 | Schematic        | A4 sheet with 5 `<schematicsection>` blocks                                  |
 | Simulation       | Power-path, LDO enable, switched ADC divider, and Q1 gate drive (`ngspice`)  |
+| Pre-fab / CPL    | Datasheet-matched SOT-23/SOD-123 pads; audited JLCPCB CPL rotations (11 SMT) |
 | Assembly         | SMT populated; THT connectors, switch, and headers marked DNP                |
 
 !!! note "Through-Hole Components (DNP)"
@@ -68,6 +69,29 @@ Created to replace the existing standalone battery packs on LED garlands and con
 --8<-- "dist/boards/zigbee-garland-controller/index/bom.md"
 
 [Download BOM (CSV)](../assets/boards/zigbee-garland-controller/bom.csv)
+
+## :wrench: Pre-Fab PCBA & CPL Audit
+
+All 11 polarized and multi-pin SMT components were audited against EasyEDA/JLCPCB metadata and cross-checked with `circuit-json-to-pnp-csv` (`supplier: "jlcpcb"`):
+
+| Designator       | MPN                 | LCSC                                                                    | EasyEDA Package                     | PCB Rot | JLCPCB Offset |    CPL Rot |
+| ---------------- | ------------------- | ----------------------------------------------------------------------- | ----------------------------------- | ------: | ------------: | ---------: |
+| `U_CHG`          | `MCP73831T-2ACI/OT` | [`C424093`](https://jlcpcb.com/parts/componentSearch?searchTxt=C424093) | `SOT-23-5_L3.0-W1.7-P0.95-LS2.8-BL` |    `0°` |       `+270°` | **`270°`** |
+| `U_LDO`          | `RT9013-33GB`       | [`C47773`](https://jlcpcb.com/parts/componentSearch?searchTxt=C47773)   | `SOT-23-5_L3.0-W1.7-P0.95-LS2.8-BL` |    `0°` |       `+270°` | **`270°`** |
+| `Q1`, `Q3`, `Q5` | `AO3400A`           | [`C20917`](https://jlcpcb.com/parts/componentSearch?searchTxt=C20917)   | `SOT-23-3_L2.9-W1.3-P1.90-LS2.4-BR` |    `0°` |       `+180°` | **`180°`** |
+| `Q2`, `Q4`       | `AO3401A`           | [`C15127`](https://jlcpcb.com/parts/componentSearch?searchTxt=C15127)   | `SOT-23_L2.9-W1.3-P1.90-LS2.4-BR`   |    `0°` |       `+180°` | **`180°`** |
+| `Q6`             | `AO3401A`           | [`C15127`](https://jlcpcb.com/parts/componentSearch?searchTxt=C15127)   | `SOT-23_L2.9-W1.3-P1.90-LS2.4-BR`   |  `180°` |       `+180°` |   **`0°`** |
+| `D1`             | `B5819W`            | [`C8598`](https://jlcpcb.com/parts/componentSearch?searchTxt=C8598)     | `SOD-123_L2.7-W1.6-LS3.7-RD-1`      |    `0°` |          `0°` |   **`0°`** |
+| `D2`             | `B5819W`            | [`C8598`](https://jlcpcb.com/parts/componentSearch?searchTxt=C8598)     | `SOD-123_L2.7-W1.6-LS3.7-RD-1`      |  `180°` |          `0°` | **`180°`** |
+| `LED_CHG`        | `KT-0805Y`          | [`C2296`](https://jlcpcb.com/parts/componentSearch?searchTxt=C2296)     | `LED0805-R-RD` (`pin1`=anode right) |    `0°` |       `+180°` | **`180°`** |
+
+!!! warning "Do Not Upload Raw KiCad Position Files"
+
+    Raw `kicad-cli pcb export pos` output emits `pcbRot` without JLCPCB zero-degree offsets. Generate the CPL using `circuit-json-to-pnp-csv` (`supplier: "jlcpcb"`, `requireSupplierRotation: true`) or apply the offsets above, and confirm every polarized/multi-pin part in JLCPCB's interactive 3D placement preview before ordering.
+
+!!! note "Remaining `supplier_footprint_mismatch_warning` Items (23)"
+
+    Updating `Q1`–`Q6` to `sot23_w2.4mm_p0.95mm_pl0.8mm_pw0.8mm` eliminated all 6 MOSFET warnings, and updating `D1`/`D2` to `sod123_p3.4mm_pl1.2mm_pw0.95mm` raised copper IoU from `0.7362` to `1.0000`. The remaining 23 warnings (`U_CHG`, `U_LDO`, `D1`, `D2`, `LED_CHG`, `R3A`/`R3B`, and 16x `0805` passives) all have copper IoU `>= 0.81` (`0.8107`–`1.0000`) and fire only because `@tscircuit/core`'s courtyard comparison uses a `1e-6 mm` rigid pin-center tolerance against EasyEDA's mil-quantized pad coordinates.
 
 ## :package: Source Files
 

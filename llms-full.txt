@@ -147,6 +147,7 @@ task dev BOARD=example-led
   - Required BOM components and values (including charger, power-path, 3.3V LDO, CHG LED, VBAT sense, AO3400A SOT-23 low-side driver)
   - Only SMT components populated (all THT connectors/switches/headers marked DNP)
   - Proper rail isolation across battery, charger, power-path, 3.3V LDO, XIAO headers, and LED driver
+  - Datasheet/supplier-matched SOT-23 (`Q1`–`Q6`) and SOD-123 (`D1`/`D2`) pad geometry and offline verification of JLCPCB EasyEDA CPL rotations for all 11 polarized/multi-pin SMT parts
 
 ## TDD Workflow (Red -> Green -> Refactor)
 

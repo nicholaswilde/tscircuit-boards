@@ -1607,4 +1607,242 @@ describe("zigbee-garland-controller board", () => {
     expect(onPos).toBeLessThan(3.5);
     expect((onPos - onNeg) / 50).toBeGreaterThan(0.05);
   });
+
+  test("uses datasheet/supplier-matched pad geometry for Q1-Q6 and D1-D2", () => {
+    const { json, components } = rendered;
+    const compByName = new Map(components.map((c) => [c.name, c]));
+    const pcbBySrc = new Map(
+      json
+        .filter(
+          (el): el is Extract<CircuitJson[number], { type: "pcb_component" }> =>
+            el.type === "pcb_component",
+        )
+        .map((el) => [el.source_component_id, el]),
+    );
+    const getCompPads = (name: string) => {
+      const comp = compByName.get(name);
+      expect(comp).toBeDefined();
+      const pcb = comp ? pcbBySrc.get(comp.source_component_id) : undefined;
+      expect(pcb).toBeDefined();
+      if (!comp || !pcb) return { pcb: undefined, pads: [] };
+      const pcbPorts = new Map(
+        json
+          .filter(
+            (el): el is Extract<CircuitJson[number], { type: "pcb_port" }> =>
+              el.type === "pcb_port" &&
+              el.pcb_component_id === pcb.pcb_component_id,
+          )
+          .map((p) => [p.pcb_port_id, p]),
+      );
+      const srcPorts = new Map(
+        json
+          .filter(
+            (el): el is Extract<CircuitJson[number], { type: "source_port" }> =>
+              el.type === "source_port" &&
+              el.source_component_id === comp.source_component_id,
+          )
+          .map((p) => [p.source_port_id, p]),
+      );
+      const pads = json
+        .filter(
+          (
+            el,
+          ): el is Extract<
+            CircuitJson[number],
+            { type: "pcb_smtpad"; shape: "rect" }
+          > =>
+            el.type === "pcb_smtpad" &&
+            el.shape === "rect" &&
+            el.pcb_component_id === pcb.pcb_component_id,
+        )
+        .map((pad) => {
+          const pp = pad.pcb_port_id
+            ? pcbPorts.get(pad.pcb_port_id)
+            : undefined;
+          const sp = pp ? srcPorts.get(pp.source_port_id) : undefined;
+          return {
+            name: sp?.name,
+            pin: sp?.pin_number,
+            dx: pad.x - pcb.center.x,
+            dy: pad.y - pcb.center.y,
+            width: pad.width,
+            height: pad.height,
+          };
+        });
+      return { pcb, pads };
+    };
+
+    for (const name of ["Q1", "Q2", "Q3", "Q4", "Q5", "Q6"]) {
+      const { pcb, pads } = getCompPads(name);
+      expect(pads).toHaveLength(3);
+      const sign = pcb?.rotation === 180 ? -1 : 1;
+      const expectedOffsets: Record<number, [number, number]> = {
+        1: [-1.2 * sign, 0.95 * sign],
+        2: [-1.2 * sign, -0.95 * sign],
+        3: [1.2 * sign, 0],
+      };
+      for (const pad of pads) {
+        expect(pad.width).toBeCloseTo(0.8, 2);
+        expect(pad.height).toBeCloseTo(0.8, 2);
+        const expected = pad.pin ? expectedOffsets[pad.pin] : undefined;
+        expect(expected).toBeDefined();
+        if (expected) {
+          expect(pad.dx).toBeCloseTo(expected[0], 2);
+          expect(pad.dy).toBeCloseTo(expected[1], 2);
+        }
+      }
+    }
+
+    for (const { name, expectedRot, cathodeX, anodeX } of [
+      { name: "D1", expectedRot: 0, cathodeX: -1.7, anodeX: 1.7 },
+      { name: "D2", expectedRot: 180, cathodeX: 1.7, anodeX: -1.7 },
+    ]) {
+      const { pcb, pads } = getCompPads(name);
+      expect(pcb?.rotation).toBe(expectedRot);
+      expect(pads).toHaveLength(2);
+      for (const pad of pads) {
+        expect(pad.width).toBeCloseTo(1.2, 2);
+        expect(pad.height).toBeCloseTo(0.95, 2);
+      }
+      const cathode = pads.find((p) => p.name === "cathode");
+      const anode = pads.find((p) => p.name === "anode");
+      expect(cathode).toBeDefined();
+      expect(anode).toBeDefined();
+      if (cathode && anode) {
+        expect(cathode.dx).toBeCloseTo(cathodeX, 2);
+        expect(cathode.dy).toBeCloseTo(0, 2);
+        expect(anode.dx).toBeCloseTo(anodeX, 2);
+        expect(anode.dy).toBeCloseTo(0, 2);
+      }
+    }
+  });
+
+  test("verifies JLCPCB EasyEDA CPL rotations and pin-by-pin orientation for all polarized and multi-pin SMT parts", () => {
+    const { json, components } = rendered;
+    const compBySrc = new Map(
+      components.map((c) => [c.source_component_id, c]),
+    );
+    const pcbComps = json.filter(
+      (el): el is Extract<CircuitJson[number], { type: "pcb_component" }> =>
+        el.type === "pcb_component",
+    );
+    const populatedSmt = pcbComps.filter((el) => !el.do_not_place);
+    expect(populatedSmt).toHaveLength(29);
+    for (const pcb of populatedSmt) {
+      const sc = compBySrc.get(pcb.source_component_id);
+      const lcsc = sc?.supplier_part_numbers?.jlcpcb?.[0];
+      expect(lcsc && lcsc.trim().length > 0).toBe(true);
+    }
+
+    const easyEdaPadsByLcsc: Record<
+      string,
+      Record<number, [number, number]>
+    > = {
+      C424093: {
+        1: [-0.95, -1.158],
+        2: [0, -1.158],
+        3: [0.95, -1.158],
+        4: [0.95, 1.149],
+        5: [-0.95, 1.149],
+      },
+      C47773: {
+        1: [-0.95, -1.158],
+        2: [0, -1.158],
+        3: [0.95, -1.158],
+        4: [0.95, 1.149],
+        5: [-0.95, 1.149],
+      },
+      C20917: {
+        1: [1.0, -0.95],
+        2: [1.0, 0.95],
+        3: [-1.0, 0],
+      },
+      C15127: {
+        1: [1.15, -0.95],
+        2: [1.15, 0.95],
+        3: [-1.15, 0],
+      },
+      C8598: {
+        1: [-1.7, 0],
+        2: [1.7, 0],
+      },
+      C2296: {
+        1: [1.05, 0],
+        2: [-1.05, 0],
+      },
+    };
+
+    const auditedParts = [
+      { name: "U_CHG", lcsc: "C424093", pcbRot: 0, offset: 270 },
+      { name: "U_LDO", lcsc: "C47773", pcbRot: 0, offset: 270 },
+      { name: "Q1", lcsc: "C20917", pcbRot: 0, offset: 180 },
+      { name: "Q2", lcsc: "C15127", pcbRot: 0, offset: 180 },
+      { name: "Q3", lcsc: "C20917", pcbRot: 0, offset: 180 },
+      { name: "Q4", lcsc: "C15127", pcbRot: 0, offset: 180 },
+      { name: "Q5", lcsc: "C20917", pcbRot: 0, offset: 180 },
+      { name: "Q6", lcsc: "C15127", pcbRot: 180, offset: 180 },
+      { name: "D1", lcsc: "C8598", pcbRot: 0, offset: 0 },
+      { name: "D2", lcsc: "C8598", pcbRot: 180, offset: 0 },
+      { name: "LED_CHG", lcsc: "C2296", pcbRot: 0, offset: 180 },
+    ];
+
+    for (const part of auditedParts) {
+      const comp = components.find((c) => c.name === part.name);
+      expect(comp).toBeDefined();
+      expect(comp?.supplier_part_numbers?.jlcpcb?.[0]).toBe(part.lcsc);
+      const pcb = pcbComps.find(
+        (el) => el.source_component_id === comp?.source_component_id,
+      );
+      expect(pcb).toBeDefined();
+      expect(pcb?.rotation).toBe(part.pcbRot);
+      if (!comp || !pcb) continue;
+
+      const cplRot = (part.pcbRot + part.offset) % 360;
+      const rad = (cplRot * Math.PI) / 180;
+      const cos = Math.cos(rad);
+      const sin = Math.sin(rad);
+      const refPads = easyEdaPadsByLcsc[part.lcsc];
+      expect(refPads).toBeDefined();
+      if (!refPads) continue;
+
+      const pcbPorts = new Map(
+        json
+          .filter(
+            (el): el is Extract<CircuitJson[number], { type: "pcb_port" }> =>
+              el.type === "pcb_port" &&
+              el.pcb_component_id === pcb.pcb_component_id,
+          )
+          .map((p) => [p.pcb_port_id, p]),
+      );
+      const srcPorts = new Map(
+        json
+          .filter(
+            (el): el is Extract<CircuitJson[number], { type: "source_port" }> =>
+              el.type === "source_port" &&
+              el.source_component_id === comp.source_component_id,
+          )
+          .map((p) => [p.source_port_id, p]),
+      );
+      const boardPads = json.filter(
+        (el): el is Extract<CircuitJson[number], { type: "pcb_smtpad" }> =>
+          el.type === "pcb_smtpad" &&
+          el.pcb_component_id === pcb.pcb_component_id,
+      );
+      expect(boardPads).toHaveLength(Object.keys(refPads).length);
+
+      for (const pad of boardPads) {
+        if (!("x" in pad) || !("y" in pad)) continue;
+        const pp = pad.pcb_port_id ? pcbPorts.get(pad.pcb_port_id) : undefined;
+        const sp = pp ? srcPorts.get(pp.source_port_id) : undefined;
+        const ref = sp?.pin_number ? refPads[sp.pin_number] : undefined;
+        expect(ref).toBeDefined();
+        if (!ref) continue;
+        const rx = ref[0] * cos - ref[1] * sin;
+        const ry = ref[0] * sin + ref[1] * cos;
+        const bx = pad.x - pcb.center.x;
+        const by = pad.y - pcb.center.y;
+        expect(Math.hypot(bx - rx, by - ry)).toBeLessThanOrEqual(0.25);
+      }
+    }
+  });
 });
