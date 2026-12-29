@@ -21,8 +21,16 @@ export default () => (
       name="Main"
       displayName="Zigbee Garland Controller"
       sheetIndex={0}
-      sheetSize="ANSI_B"
+      sheetSize="A4"
     />
+    <schematicsection name="Power/Charger" displayName="Power/Charger" />
+    <schematicsection
+      name="Load Sharing & LDO"
+      displayName="Load Sharing & LDO"
+    />
+    <schematicsection name="Battery Sense" displayName="Battery Sense" />
+    <schematicsection name="XIAO" displayName="XIAO" />
+    <schematicsection name="LED Driver" displayName="LED Driver" />
     <net name="VUSB" isPowerNet nominalTraceWidth="0.5mm" />
     <net name="VBAT" isPowerNet nominalTraceWidth="0.5mm" />
     <net name="VSYS" isPowerNet nominalTraceWidth="0.5mm" />
@@ -51,7 +59,7 @@ export default () => (
     />
 
     <silkscreentext text="XIAO USB-C" pcbX={-2} pcbY={15.2} fontSize="1mm" />
-    <silkscreentext text="+" pcbX={-15.5} pcbY={9.2} fontSize="1.2mm" />
+    <silkscreentext text="+" pcbX={-17.8} pcbY={7.4} fontSize="1.2mm" />
     <silkscreentext text="-" pcbX={-15.5} pcbY={0.9} fontSize="1.2mm" />
     <silkscreentext text="+" pcbX={18.5} pcbY={-2.4} fontSize="1.2mm" />
     <silkscreentext text="-" pcbX={18.5} pcbY={6.8} fontSize="1.2mm" />
@@ -93,8 +101,9 @@ export default () => (
         topSide: { direction: "left-to-right", pins: ["BAT_RAW"] },
         bottomSide: { direction: "left-to-right", pins: ["GND"] },
       }}
-      schX={-17}
-      schY={5}
+      schSectionName="Power/Charger"
+      schX={-11.5}
+      schY={5.5}
       pcbX={-15.5}
       pcbY={6}
       pcbRotation={-90}
@@ -109,9 +118,10 @@ export default () => (
       manufacturerPartNumber="PZ254V-11-02P"
       supplierPartNumbers={{ jlcpcb: ["C492401"] }}
       footprint="pinrow2"
-      schRotation={90}
-      schX={-13.5}
-      schY={6.5}
+      schRotation={270}
+      schSectionName="Power/Charger"
+      schX={-9.2}
+      schY={6.2}
       pcbX={-18}
       pcbY={-6.5}
       pcbRotation={90}
@@ -127,8 +137,9 @@ export default () => (
       mosfetMode="enhancement"
       footprint="sot23"
       pinLabels={{ pin1: "gate", pin2: "source", pin3: "drain" }}
-      schX={-14}
-      schY={2.5}
+      schSectionName="Power/Charger"
+      schX={-9.2}
+      schY={3.6}
       pcbX={-10.0}
       pcbY={-7.2}
       pcbRotation={180}
@@ -158,8 +169,9 @@ export default () => (
       }}
       schFacingDirection="right"
       schWidth={1.055}
-      schX={2.22}
-      schY={3}
+      schSectionName="XIAO"
+      schX={1.2}
+      schY={5.5}
       pcbX={-9.62}
       pcbY={12.12}
       doNotPlace
@@ -188,8 +200,9 @@ export default () => (
       }}
       schFacingDirection="left"
       schWidth={0.96}
-      schX={7.28}
-      schY={3}
+      schSectionName="XIAO"
+      schX={4.8}
+      schY={5.5}
       pcbX={5.62}
       pcbY={12.12}
       doNotPlace
@@ -221,8 +234,9 @@ export default () => (
         rightSide: { direction: "top-to-bottom", pins: ["VBAT", "STAT"] },
         bottomSide: { direction: "left-to-right", pins: ["VSS"] },
       }}
-      schX={-8}
-      schY={6.5}
+      schSectionName="Power/Charger"
+      schX={-5.5}
+      schY={5.8}
       pcbX={-2.5}
       pcbY={9.5}
     />
@@ -234,10 +248,11 @@ export default () => (
       supplierPartNumbers={{ jlcpcb: ["C17673"] }}
       footprint="0805"
       schRotation={270}
-      schX={-10.5}
-      schY={4.5}
-      pcbX={-2.5}
-      pcbY={12.5}
+      schSectionName="Power/Charger"
+      schX={-7.2}
+      schY={4.0}
+      pcbX={-5.8}
+      pcbY={12.6}
       pcbRotation={180}
     />
 
@@ -248,8 +263,9 @@ export default () => (
       supplierPartNumbers={{ jlcpcb: ["C1779"] }}
       footprint="0805"
       schRotation={270}
-      schX={-11.5}
-      schY={8.5}
+      schSectionName="Power/Charger"
+      schX={-7.2}
+      schY={7.2}
       pcbX={2.1}
       pcbY={8.0}
     />
@@ -261,8 +277,9 @@ export default () => (
       supplierPartNumbers={{ jlcpcb: ["C1779"] }}
       footprint="0805"
       schRotation={270}
-      schX={-4.5}
-      schY={5}
+      schSectionName="Power/Charger"
+      schX={-3.5}
+      schY={4.2}
       pcbX={-5.8}
       pcbY={8.5}
       pcbRotation={90}
@@ -275,10 +292,11 @@ export default () => (
       supplierPartNumbers={{ jlcpcb: ["C17513"] }}
       footprint="0805"
       schRotation={270}
-      schX={-2}
-      schY={8.5}
-      pcbX={11.5}
-      pcbY={11.5}
+      schSectionName="Power/Charger"
+      schX={-3.5}
+      schY={7.2}
+      pcbX={13.0}
+      pcbY={12.8}
     />
 
     <led
@@ -289,10 +307,11 @@ export default () => (
       footprint="0805"
       pinLabels={{ pin1: "anode", pin2: "cathode" }}
       schRotation={270}
-      schX={-2}
-      schY={6.5}
-      pcbX={11.5}
-      pcbY={14.2}
+      schSectionName="Power/Charger"
+      schX={-3.5}
+      schY={5.6}
+      pcbX={13.0}
+      pcbY={15.5}
     />
 
     {/* Power-path load sharing: Schottky diode (VSYS > 4.2V on USB) + P-MOSFET */}
@@ -302,8 +321,9 @@ export default () => (
       supplierPartNumbers={{ jlcpcb: ["C8598"] }}
       footprint="sod123"
       pinLabels={{ pin1: "cathode", pin2: "anode" }}
-      schX={-8}
-      schY={0.5}
+      schSectionName="Load Sharing & LDO"
+      schX={2.5}
+      schY={-2.5}
       pcbX={0.0}
       pcbY={4.5}
       pcbRotation={0}
@@ -317,8 +337,9 @@ export default () => (
       mosfetMode="enhancement"
       footprint="sot23"
       pinLabels={{ pin1: "gate", pin2: "source", pin3: "drain" }}
-      schX={-8}
-      schY={-2.5}
+      schSectionName="Load Sharing & LDO"
+      schX={2.5}
+      schY={-5.0}
       pcbX={-5.6}
       pcbY={3.5}
     />
@@ -330,8 +351,9 @@ export default () => (
       supplierPartNumbers={{ jlcpcb: ["C17414"] }}
       footprint="0805"
       schRotation={270}
-      schX={-11.5}
-      schY={-2.5}
+      schSectionName="Load Sharing & LDO"
+      schX={0.5}
+      schY={-5.0}
       pcbX={2.1}
       pcbY={12.0}
     />
@@ -360,8 +382,9 @@ export default () => (
         rightSide: { direction: "top-to-bottom", pins: ["VOUT", "NC"] },
         bottomSide: { direction: "left-to-right", pins: ["GND"] },
       }}
-      schX={-1.5}
-      schY={-3.5}
+      schSectionName="Load Sharing & LDO"
+      schX={8.5}
+      schY={-4.5}
       pcbX={9.6}
       pcbY={2.2}
       pcbRotation={0}
@@ -375,10 +398,11 @@ export default () => (
       mosfetMode="enhancement"
       footprint="sot23"
       pinLabels={{ pin1: "gate", pin2: "source", pin3: "drain" }}
-      schX={-5.5}
-      schY={-7}
+      schSectionName="Load Sharing & LDO"
+      schX={5.0}
+      schY={-6.8}
       pcbX={9.6}
-      pcbY={8.5}
+      pcbY={10.0}
       pcbRotation={0}
     />
 
@@ -389,10 +413,11 @@ export default () => (
       supplierPartNumbers={{ jlcpcb: ["C149504"] }}
       footprint="0805"
       schRotation={270}
-      schX={-4}
-      schY={-3.5}
+      schSectionName="Load Sharing & LDO"
+      schX={6.0}
+      schY={-4.8}
       pcbX={9.6}
-      pcbY={-3.5}
+      pcbY={-4.4}
       pcbRotation={0}
     />
 
@@ -403,10 +428,11 @@ export default () => (
       supplierPartNumbers={{ jlcpcb: ["C28323"] }}
       footprint="0805"
       schRotation={270}
-      schX={-4}
-      schY={-0.5}
+      schSectionName="Load Sharing & LDO"
+      schX={6.0}
+      schY={-2.5}
       pcbX={9.6}
-      pcbY={-0.8}
+      pcbY={-1.2}
       pcbRotation={0}
     />
 
@@ -417,11 +443,12 @@ export default () => (
       supplierPartNumbers={{ jlcpcb: ["C15850"] }}
       footprint="0805"
       schRotation={270}
-      schX={1.5}
-      schY={-4}
+      schSectionName="Load Sharing & LDO"
+      schX={11.0}
+      schY={-5.0}
       pcbX={9.6}
-      pcbY={5.5}
-      pcbRotation={180}
+      pcbY={6.6}
+      pcbRotation={0}
     />
 
     <capacitor
@@ -431,8 +458,9 @@ export default () => (
       supplierPartNumbers={{ jlcpcb: ["C45783"] }}
       footprint="0805"
       schRotation={270}
-      schX={2.9}
-      schY={-4}
+      schSectionName="Load Sharing & LDO"
+      schX={12.75}
+      schY={-5.0}
       pcbX={2.0}
       pcbY={1.8}
       pcbRotation={0}
@@ -447,8 +475,9 @@ export default () => (
       mosfetMode="enhancement"
       footprint="sot23"
       pinLabels={{ pin1: "gate", pin2: "source", pin3: "drain" }}
-      schX={-13.5}
-      schY={-7}
+      schSectionName="Battery Sense"
+      schX={-7.2}
+      schY={-4.5}
       pcbX={-18.5}
       pcbY={-1.4}
     />
@@ -461,8 +490,9 @@ export default () => (
       mosfetMode="enhancement"
       footprint="sot23"
       pinLabels={{ pin1: "gate", pin2: "source", pin3: "drain" }}
-      schX={-16.5}
-      schY={-9.5}
+      schSectionName="Battery Sense"
+      schX={-9.5}
+      schY={-6.5}
       pcbX={-13.8}
       pcbY={-1.4}
     />
@@ -474,8 +504,9 @@ export default () => (
       supplierPartNumbers={{ jlcpcb: ["C149504"] }}
       footprint="0805"
       schRotation={270}
-      schX={-16.5}
-      schY={-6}
+      schSectionName="Battery Sense"
+      schX={-9.5}
+      schY={-3.5}
       pcbX={-13.2}
       pcbY={-5.2}
       pcbRotation={90}
@@ -488,8 +519,9 @@ export default () => (
       supplierPartNumbers={{ jlcpcb: ["C149504"] }}
       footprint="0805"
       schRotation={270}
-      schX={-20.5}
-      schY={-9.5}
+      schSectionName="Battery Sense"
+      schX={-11.5}
+      schY={-6.5}
       pcbX={-15.2}
       pcbY={-5.2}
       pcbRotation={90}
@@ -502,10 +534,11 @@ export default () => (
       supplierPartNumbers={{ jlcpcb: ["C17414"] }}
       footprint="0805"
       schRotation={270}
-      schX={-10.5}
-      schY={-6.5}
+      schSectionName="Battery Sense"
+      schX={-5.0}
+      schY={-4.0}
       pcbX={-12.5}
-      pcbY={4.6}
+      pcbY={9.4}
       pcbRotation={90}
     />
 
@@ -516,10 +549,11 @@ export default () => (
       supplierPartNumbers={{ jlcpcb: ["C17414"] }}
       footprint="0805"
       schRotation={270}
-      schX={-10.5}
-      schY={-9.5}
+      schSectionName="Battery Sense"
+      schX={-5.0}
+      schY={-6.8}
       pcbX={-12.5}
-      pcbY={8.4}
+      pcbY={12.8}
       pcbRotation={90}
     />
 
@@ -530,10 +564,11 @@ export default () => (
       supplierPartNumbers={{ jlcpcb: ["C49678"] }}
       footprint="0805"
       schRotation={270}
-      schX={-8.5}
-      schY={-9.5}
-      pcbX={-12.5}
-      pcbY={12.2}
+      schSectionName="Battery Sense"
+      schX={-3.2}
+      schY={-6.8}
+      pcbX={-15.4}
+      pcbY={10.2}
       pcbRotation={90}
     />
 
@@ -544,8 +579,9 @@ export default () => (
       manufacturerPartNumber="0805W8F2200T5E"
       supplierPartNumbers={{ jlcpcb: ["C17557"] }}
       footprint="0805"
-      schX={10.5}
-      schY={3.5}
+      schSectionName="LED Driver"
+      schX={7.8}
+      schY={4.5}
       pcbX={9.2}
       pcbY={-10.0}
       pcbRotation={0}
@@ -558,8 +594,9 @@ export default () => (
       supplierPartNumbers={{ jlcpcb: ["C17414"] }}
       footprint="0805"
       schRotation={270}
-      schX={12.5}
-      schY={1}
+      schSectionName="LED Driver"
+      schX={9.0}
+      schY={2.5}
       pcbX={9.2}
       pcbY={-7.2}
       pcbRotation={0}
@@ -573,8 +610,9 @@ export default () => (
       mosfetMode="enhancement"
       footprint="sot23"
       pinLabels={{ pin1: "gate", pin2: "source", pin3: "drain" }}
-      schX={15}
-      schY={2.5}
+      schSectionName="LED Driver"
+      schX={10.5}
+      schY={3.8}
       pcbX={13.5}
       pcbY={-8.2}
       pcbRotation={0}
@@ -586,8 +624,9 @@ export default () => (
       manufacturerPartNumber="SK12D07VG4"
       supplierPartNumbers={{ jlcpcb: ["C393937"] }}
       noConnect={["pin3"]}
-      schX={14.5}
-      schY={7.5}
+      schSectionName="LED Driver"
+      schX={9.2}
+      schY={7.0}
       pcbX={-9.5}
       pcbY={-12.0}
       doNotPlace
@@ -668,8 +707,9 @@ export default () => (
       supplierPartNumbers={{ jlcpcb: ["C17903"] }}
       footprint="1206"
       schRotation={-90}
-      schX={16.5}
-      schY={6.5}
+      schSectionName="LED Driver"
+      schX={11.0}
+      schY={6.2}
       pcbX={15.5}
       pcbY={10.3}
     />
@@ -681,8 +721,9 @@ export default () => (
       supplierPartNumbers={{ jlcpcb: ["C17903"] }}
       footprint="1206"
       schRotation={-90}
-      schX={18}
-      schY={6.5}
+      schSectionName="LED Driver"
+      schX={12.3}
+      schY={6.2}
       pcbX={15.5}
       pcbY={7.8}
     />
@@ -695,8 +736,9 @@ export default () => (
       footprint="sod123"
       pinLabels={{ pin1: "cathode", pin2: "anode" }}
       schRotation={90}
-      schX={18.5}
-      schY={3.5}
+      schSectionName="LED Driver"
+      schX={12.3}
+      schY={3.8}
       pcbX={15.0}
       pcbY={-4.5}
       pcbRotation={180}
@@ -711,8 +753,9 @@ export default () => (
       schPinArrangement={{
         leftSide: { direction: "top-to-bottom", pins: ["LED_POS", "LED_NEG"] },
       }}
-      schX={20.5}
-      schY={5.5}
+      schSectionName="LED Driver"
+      schX={14.0}
+      schY={5.0}
       pcbX={17}
       pcbY={0.5}
       pcbRotation={90}

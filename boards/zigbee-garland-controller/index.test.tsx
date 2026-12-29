@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, test } from "bun:test";
-import { renderCircuit } from "../../test/helpers";
+import { renderCircuit, simulateBoard } from "../../test/helpers";
 import boardMeta from "./board.json";
 import Board from "./index.circuit";
 
@@ -118,6 +118,7 @@ describe("zigbee-garland-controller board", () => {
       "source_pin_missing_trace_warning",
       "schematic_missing_sheet_warning",
       "schematic_element_outside_sheet_warning",
+      "schematic_sheet_styling_warning",
     ]);
     expect(json.filter((el) => warningTypes.has(el.type))).toEqual([]);
     const sheet = json.find((el) => el.type === "schematic_sheet");
@@ -127,8 +128,29 @@ describe("zigbee-garland-controller board", () => {
     );
     expect(schComponents.length).toBeGreaterThan(0);
     if (sheet && sheet.type === "schematic_sheet") {
+      expect(sheet.sheet_size).toBe("a4");
+      expect(sheet.sheet_width).toBe(297);
+      expect(sheet.sheet_height).toBe(210);
       for (const comp of schComponents) {
         expect(comp.schematic_sheet_id).toBe(sheet.schematic_sheet_id);
+      }
+      const schTexts = json.filter(
+        (el): el is Extract<CircuitJson[number], { type: "schematic_text" }> =>
+          el.type === "schematic_text",
+      );
+      for (const section of [
+        "Power/Charger",
+        "Load Sharing & LDO",
+        "Battery Sense",
+        "XIAO",
+        "LED Driver",
+      ]) {
+        const label = schTexts.find(
+          (t) =>
+            t.text === section &&
+            t.schematic_sheet_id === sheet.schematic_sheet_id,
+        );
+        expect(label).toBeDefined();
       }
     }
   });
@@ -1214,5 +1236,375 @@ describe("zigbee-garland-controller board", () => {
         }
       }
     }
+  });
+
+  test("keeps top silkscreen labels clear of other component pads and overlapping text", () => {
+    const { json } = rendered;
+    const texts = json.filter(
+      (
+        el,
+      ): el is Extract<CircuitJson[number], { type: "pcb_silkscreen_text" }> =>
+        el.type === "pcb_silkscreen_text" && el.layer === "top",
+    );
+
+    const getBbox = (t: (typeof texts)[number]) => {
+      const w = Math.max(t.font_size, t.text.length * t.font_size * 0.65);
+      const h = t.font_size * 1.1;
+      const rot = (((t.ccw_rotation ?? 0) % 180) + 180) % 180;
+      const vertical = Math.abs(rot - 90) < 45;
+      const bw = vertical ? h : w;
+      const bh = vertical ? w : h;
+      return {
+        minX: t.anchor_position.x - bw / 2,
+        maxX: t.anchor_position.x + bw / 2,
+        minY: t.anchor_position.y - bh / 2,
+        maxY: t.anchor_position.y + bh / 2,
+      };
+    };
+
+    const textOverlaps: string[] = [];
+    for (let i = 0; i < texts.length; i++) {
+      const ti = texts[i];
+      if (!ti) continue;
+      const a = getBbox(ti);
+      for (let j = i + 1; j < texts.length; j++) {
+        const tj = texts[j];
+        if (!tj) continue;
+        const b = getBbox(tj);
+        const dx = Math.max(0, Math.max(a.minX - b.maxX, b.minX - a.maxX));
+        const dy = Math.max(0, Math.max(a.minY - b.maxY, b.minY - a.maxY));
+        const gap = Math.hypot(dx, dy);
+        if (gap < 0.2) {
+          textOverlaps.push(
+            `"${ti.text}" (${ti.anchor_position.x.toFixed(2)},${ti.anchor_position.y.toFixed(2)}) <-> "${tj.text}" (${tj.anchor_position.x.toFixed(2)},${tj.anchor_position.y.toFixed(2)}) gap=${gap.toFixed(2)}`,
+          );
+        }
+      }
+    }
+    expect(textOverlaps).toEqual([]);
+
+    const padOverlaps: string[] = [];
+    for (const t of texts) {
+      const tb = getBbox(t);
+      for (const el of json) {
+        if (el.type !== "pcb_smtpad" && el.type !== "pcb_plated_hole") continue;
+        if (!("x" in el) || !("y" in el)) continue;
+        if (el.pcb_component_id && el.pcb_component_id === t.pcb_component_id) {
+          continue;
+        }
+        const pw =
+          "width" in el && typeof el.width === "number"
+            ? el.width
+            : "outer_diameter" in el && typeof el.outer_diameter === "number"
+              ? el.outer_diameter
+              : "outer_width" in el && typeof el.outer_width === "number"
+                ? el.outer_width
+                : 1;
+        const ph =
+          "height" in el && typeof el.height === "number"
+            ? el.height
+            : "outer_diameter" in el && typeof el.outer_diameter === "number"
+              ? el.outer_diameter
+              : "outer_height" in el && typeof el.outer_height === "number"
+                ? el.outer_height
+                : 1;
+        const px0 = el.x - pw / 2;
+        const px1 = el.x + pw / 2;
+        const py0 = el.y - ph / 2;
+        const py1 = el.y + ph / 2;
+        if (tb.minX < px1 && tb.maxX > px0 && tb.minY < py1 && tb.maxY > py0) {
+          padOverlaps.push(
+            `"${t.text}" (${t.anchor_position.x.toFixed(2)},${t.anchor_position.y.toFixed(2)}) hits pad (${el.x.toFixed(2)},${el.y.toFixed(2)})`,
+          );
+        }
+      }
+    }
+    expect(padOverlaps).toEqual([]);
+  });
+
+  test("verifies USB vs battery power-path switching via ngspice", async () => {
+    const batOnly = await simulateBoard(
+      <Board />,
+      <>
+        <voltagesource name="V_BAT" voltage="3.7V" />
+        <trace from=".V_BAT > .pin1" to="net.VBAT" />
+        <trace from=".V_BAT > .pin2" to="net.GND" />
+        <resistor
+          name="R_SYS_LOAD"
+          resistance="1kohm"
+          footprint="0402"
+          layer="bottom"
+          pcbX={0}
+          pcbY={10}
+        />
+        <trace from=".R_SYS_LOAD > .pin1" to="net.VSYS" />
+        <trace from=".R_SYS_LOAD > .pin2" to="net.GND" />
+        <voltageprobe name="VP_VUSB" connectsTo="net.VUSB" />
+        <voltageprobe name="VP_VSYS" connectsTo="net.VSYS" />
+        <analogsimulation
+          duration="5ms"
+          timePerStep="0.2ms"
+          spiceEngine="ngspice"
+        />
+      </>,
+    );
+    expect(batOnly.errors).toEqual([]);
+    const batVusb = batOnly.voltageByProbe.VP_VUSB?.final ?? Number.NaN;
+    const batVsys = batOnly.voltageByProbe.VP_VSYS?.final ?? Number.NaN;
+    expect(batVusb).toBeLessThan(0.05);
+    expect(batVsys).toBeGreaterThan(3.5);
+    expect(batVsys).toBeLessThan(3.75);
+
+    const usbMode = await simulateBoard(
+      <Board />,
+      <>
+        <voltagesource name="V_BAT" voltage="3.7V" />
+        <trace from=".V_BAT > .pin1" to="net.VBAT" />
+        <trace from=".V_BAT > .pin2" to="net.GND" />
+        <voltagesource name="V_USB" voltage="5V" />
+        <trace from=".V_USB > .pin1" to="net.VUSB" />
+        <trace from=".V_USB > .pin2" to="net.GND" />
+        <resistor
+          name="R_SYS_LOAD"
+          resistance="1kohm"
+          footprint="0402"
+          layer="bottom"
+          pcbX={0}
+          pcbY={10}
+        />
+        <trace from=".R_SYS_LOAD > .pin1" to="net.VSYS" />
+        <trace from=".R_SYS_LOAD > .pin2" to="net.GND" />
+        <voltageprobe name="VP_VUSB" connectsTo="net.VUSB" />
+        <voltageprobe name="VP_VSYS" connectsTo="net.VSYS" />
+        <analogsimulation
+          duration="5ms"
+          timePerStep="0.2ms"
+          spiceEngine="ngspice"
+        />
+      </>,
+    );
+    expect(usbMode.errors).toEqual([]);
+    const usbVusb = usbMode.voltageByProbe.VP_VUSB?.final ?? Number.NaN;
+    const usbVsys = usbMode.voltageByProbe.VP_VSYS?.final ?? Number.NaN;
+    expect(usbVusb).toBeCloseTo(5.0, 2);
+    expect(usbVsys).toBeGreaterThan(4.1);
+    expect(usbVsys).toBeLessThan(4.6);
+  });
+
+  test("verifies Q3 disables U_LDO.EN on USB and R_EN_PU enables it on battery via ngspice", async () => {
+    const batOnly = await simulateBoard(
+      <Board />,
+      <>
+        <voltagesource name="V_BAT" voltage="3.7V" />
+        <trace from=".V_BAT > .pin1" to="net.VBAT" />
+        <trace from=".V_BAT > .pin2" to="net.GND" />
+        <resistor
+          name="R_SYS_LOAD"
+          resistance="1kohm"
+          footprint="0402"
+          layer="bottom"
+          pcbX={0}
+          pcbY={10}
+        />
+        <trace from=".R_SYS_LOAD > .pin1" to="net.VSYS" />
+        <trace from=".R_SYS_LOAD > .pin2" to="net.GND" />
+        <voltageprobe name="VP_LDO_EN" connectsTo=".U_LDO > .EN" />
+        <analogsimulation
+          duration="5ms"
+          timePerStep="0.2ms"
+          spiceEngine="ngspice"
+        />
+      </>,
+    );
+    expect(batOnly.errors).toEqual([]);
+    expect(
+      batOnly.voltageByProbe.VP_LDO_EN?.final ?? Number.NaN,
+    ).toBeGreaterThan(3.4);
+
+    const usbMode = await simulateBoard(
+      <Board />,
+      <>
+        <voltagesource name="V_BAT" voltage="3.7V" />
+        <trace from=".V_BAT > .pin1" to="net.VBAT" />
+        <trace from=".V_BAT > .pin2" to="net.GND" />
+        <voltagesource name="V_USB" voltage="5V" />
+        <trace from=".V_USB > .pin1" to="net.VUSB" />
+        <trace from=".V_USB > .pin2" to="net.GND" />
+        <resistor
+          name="R_SYS_LOAD"
+          resistance="1kohm"
+          footprint="0402"
+          layer="bottom"
+          pcbX={0}
+          pcbY={10}
+        />
+        <trace from=".R_SYS_LOAD > .pin1" to="net.VSYS" />
+        <trace from=".R_SYS_LOAD > .pin2" to="net.GND" />
+        <voltageprobe name="VP_LDO_EN" connectsTo=".U_LDO > .EN" />
+        <analogsimulation
+          duration="5ms"
+          timePerStep="0.2ms"
+          spiceEngine="ngspice"
+        />
+      </>,
+    );
+    expect(usbMode.errors).toEqual([]);
+    expect(usbMode.voltageByProbe.VP_LDO_EN?.final ?? Number.NaN).toBeLessThan(
+      0.1,
+    );
+  });
+
+  test("verifies Q4/Q5 switched battery ADC divider off-leakage and VBAT/2 ratio via ngspice", async () => {
+    const offRes = await simulateBoard(
+      <Board />,
+      <>
+        <voltagesource name="V_BAT" voltage="4.0V" />
+        <trace from=".V_BAT > .pin1" to="net.VBAT" />
+        <trace from=".V_BAT > .pin2" to="net.GND" />
+        <voltagesource name="V_EN" voltage="0V" />
+        <trace from=".V_EN > .pin1" to="net.BAT_SENSE_EN" />
+        <trace from=".V_EN > .pin2" to="net.GND" />
+        <voltageprobe name="VP_Q4_D" connectsTo=".Q4 > .drain" />
+        <voltageprobe name="VP_ADC" connectsTo=".J_XIAO_L > .D1_GPIO1" />
+        <analogsimulation
+          duration="5ms"
+          timePerStep="0.2ms"
+          spiceEngine="ngspice"
+        />
+      </>,
+    );
+    expect(offRes.errors).toEqual([]);
+    expect(offRes.voltageByProbe.VP_Q4_D?.final ?? Number.NaN).toBeLessThan(
+      0.01,
+    );
+    expect(offRes.voltageByProbe.VP_ADC?.final ?? Number.NaN).toBeLessThan(
+      0.01,
+    );
+
+    const onRes = await simulateBoard(
+      <Board />,
+      <>
+        <voltagesource name="V_BAT" voltage="4.0V" />
+        <trace from=".V_BAT > .pin1" to="net.VBAT" />
+        <trace from=".V_BAT > .pin2" to="net.GND" />
+        <voltagesource name="V_EN" voltage="3.3V" />
+        <trace from=".V_EN > .pin1" to="net.BAT_SENSE_EN" />
+        <trace from=".V_EN > .pin2" to="net.GND" />
+        <voltageprobe name="VP_Q4_G" connectsTo=".Q4 > .gate" />
+        <voltageprobe name="VP_Q4_D" connectsTo=".Q4 > .drain" />
+        <voltageprobe name="VP_ADC" connectsTo=".J_XIAO_L > .D1_GPIO1" />
+        <analogsimulation
+          duration="8ms"
+          timePerStep="0.2ms"
+          spiceEngine="ngspice"
+        />
+      </>,
+    );
+    expect(onRes.errors).toEqual([]);
+    expect(onRes.voltageByProbe.VP_Q4_G?.final ?? Number.NaN).toBeLessThan(0.1);
+    expect(onRes.voltageByProbe.VP_Q4_D?.final ?? Number.NaN).toBeGreaterThan(
+      3.95,
+    );
+    expect(onRes.voltageByProbe.VP_ADC?.final ?? Number.NaN).toBeCloseTo(
+      2.0,
+      2,
+    );
+  });
+
+  test("verifies Q1 low-side gate drive and LED driver switching via ngspice", async () => {
+    const offRes = await simulateBoard(
+      <Board />,
+      <>
+        <voltagesource name="V_SYS" voltage="3.7V" />
+        <trace from=".V_SYS > .pin1" to="net.VSYS" />
+        <trace from=".V_SYS > .pin2" to="net.GND" />
+        <resistor
+          name="R_SW2_CLOSED"
+          resistance="0.1ohm"
+          footprint="0402"
+          layer="bottom"
+          pcbX={0}
+          pcbY={10}
+        />
+        <trace from=".R_SW2_CLOSED > .pin1" to=".SW2 > .pin1" />
+        <trace from=".R_SW2_CLOSED > .pin2" to=".SW2 > .pin2" />
+        <resistor
+          name="R_LED_LOAD"
+          resistance="50ohm"
+          footprint="0402"
+          layer="bottom"
+          pcbX={0}
+          pcbY={12}
+        />
+        <trace from=".R_LED_LOAD > .pin1" to=".J_LED > .LED_POS" />
+        <trace from=".R_LED_LOAD > .pin2" to=".J_LED > .LED_NEG" />
+        <voltagesource name="V_PWM" voltage="0V" />
+        <trace from=".V_PWM > .pin1" to=".J_XIAO_L > .D0_GPIO0" />
+        <trace from=".V_PWM > .pin2" to="net.GND" />
+        <voltageprobe name="VP_GATE" connectsTo=".Q1 > .gate" />
+        <voltageprobe name="VP_LED_POS" connectsTo=".J_LED > .LED_POS" />
+        <voltageprobe name="VP_LED_NEG" connectsTo=".J_LED > .LED_NEG" />
+        <analogsimulation
+          duration="2ms"
+          timePerStep="0.2ms"
+          spiceEngine="ngspice"
+        />
+      </>,
+    );
+    expect(offRes.errors).toEqual([]);
+    const offGate = offRes.voltageByProbe.VP_GATE?.final ?? Number.NaN;
+    const offPos = offRes.voltageByProbe.VP_LED_POS?.final ?? Number.NaN;
+    const offNeg = offRes.voltageByProbe.VP_LED_NEG?.final ?? Number.NaN;
+    expect(offGate).toBeLessThan(0.05);
+    expect(offNeg).toBeGreaterThan(3.6);
+    expect(Math.abs(offPos - offNeg)).toBeLessThan(0.05);
+
+    const onRes = await simulateBoard(
+      <Board />,
+      <>
+        <voltagesource name="V_SYS" voltage="3.7V" />
+        <trace from=".V_SYS > .pin1" to="net.VSYS" />
+        <trace from=".V_SYS > .pin2" to="net.GND" />
+        <resistor
+          name="R_SW2_CLOSED"
+          resistance="0.1ohm"
+          footprint="0402"
+          layer="bottom"
+          pcbX={0}
+          pcbY={10}
+        />
+        <trace from=".R_SW2_CLOSED > .pin1" to=".SW2 > .pin1" />
+        <trace from=".R_SW2_CLOSED > .pin2" to=".SW2 > .pin2" />
+        <resistor
+          name="R_LED_LOAD"
+          resistance="50ohm"
+          footprint="0402"
+          layer="bottom"
+          pcbX={0}
+          pcbY={12}
+        />
+        <trace from=".R_LED_LOAD > .pin1" to=".J_LED > .LED_POS" />
+        <trace from=".R_LED_LOAD > .pin2" to=".J_LED > .LED_NEG" />
+        <voltagesource name="V_PWM" voltage="3.3V" />
+        <trace from=".V_PWM > .pin1" to=".J_XIAO_L > .D0_GPIO0" />
+        <trace from=".V_PWM > .pin2" to="net.GND" />
+        <voltageprobe name="VP_GATE" connectsTo=".Q1 > .gate" />
+        <voltageprobe name="VP_LED_POS" connectsTo=".J_LED > .LED_POS" />
+        <voltageprobe name="VP_LED_NEG" connectsTo=".J_LED > .LED_NEG" />
+        <analogsimulation
+          duration="2ms"
+          timePerStep="0.2ms"
+          spiceEngine="ngspice"
+        />
+      </>,
+    );
+    expect(onRes.errors).toEqual([]);
+    const onGate = onRes.voltageByProbe.VP_GATE?.final ?? Number.NaN;
+    const onPos = onRes.voltageByProbe.VP_LED_POS?.final ?? Number.NaN;
+    const onNeg = onRes.voltageByProbe.VP_LED_NEG?.final ?? Number.NaN;
+    expect(onGate).toBeCloseTo(3.23, 2);
+    expect(onNeg).toBeLessThan(0.5);
+    expect(onPos).toBeLessThan(3.5);
+    expect((onPos - onNeg) / 50).toBeGreaterThan(0.05);
   });
 });

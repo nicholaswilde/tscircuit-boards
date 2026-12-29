@@ -29,6 +29,8 @@ Created to replace the existing standalone battery packs on LED garlands and con
 | Copper pour / RF | Bottom `net.GND` pour + 2-layer XIAO ESP32-C6 ceramic antenna keepout        |
 | Power/LED traces | `0.5mm–0.6mm` power nets and battery/LED paths                               |
 | Silkscreen       | `J_BAT`/`J_LED` `+`/`-` polarity, `BAT SW` (`SW1`), `LED ON/OFF` (`SW2`)     |
+| Schematic        | A4 sheet with 5 `<schematicsection>` blocks                                  |
+| Simulation       | Power-path, LDO enable, switched ADC divider, and Q1 gate drive (`ngspice`)  |
 | Assembly         | SMT populated; THT connectors, switch, and headers marked DNP                |
 
 !!! note "Through-Hole Components (DNP)"
