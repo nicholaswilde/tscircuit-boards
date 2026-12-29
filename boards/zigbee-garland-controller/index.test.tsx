@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import { renderCircuit } from "../../test/helpers";
 import boardMeta from "./board.json";
 import Board from "./index.circuit";
@@ -103,8 +103,14 @@ function areConnected(json: CircuitJson, a?: string, b?: string) {
 }
 
 describe("zigbee-garland-controller board", () => {
-  test("compiles with zero circuit errors and passes DRC checks", async () => {
-    const { json, errors, drcErrors } = await renderCircuit(<Board />);
+  let rendered: Awaited<ReturnType<typeof renderCircuit>>;
+
+  beforeAll(async () => {
+    rendered = await renderCircuit(<Board />);
+  }, 60_000);
+
+  test("compiles with zero circuit errors and passes DRC checks", () => {
+    const { json, errors, drcErrors } = rendered;
     expect(errors).toEqual([]);
     expect(drcErrors).toEqual([]);
     const warningTypes = new Set([
@@ -127,15 +133,15 @@ describe("zigbee-garland-controller board", () => {
     }
   });
 
-  test("meets board dimension constraints (45mm x 35mm)", async () => {
-    const { board } = await renderCircuit(<Board />);
+  test("meets board dimension constraints (45mm x 35mm)", () => {
+    const { board } = rendered;
     expect(board).toBeDefined();
     expect(board?.width).toBe(45);
     expect(board?.height).toBe(35);
   });
 
-  test("renders board title and version on top silkscreen clear of mounting holes", async () => {
-    const { json } = await renderCircuit(<Board />);
+  test("renders board title and version on top silkscreen clear of mounting holes", () => {
+    const { json } = rendered;
     const texts = json.filter(
       (
         el,
@@ -174,8 +180,8 @@ describe("zigbee-garland-controller board", () => {
     }
   });
 
-  test("places four M3 non-plated corner mounting holes with 3.5mm edge inset and 6mm standoff clearance", async () => {
-    const { json } = await renderCircuit(<Board />);
+  test("places four M3 non-plated corner mounting holes with 3.5mm edge inset and 6mm standoff clearance", () => {
+    const { json } = rendered;
     const expectedCorners = [
       { x: -19, y: -14 },
       { x: -19, y: 14 },
@@ -249,8 +255,8 @@ describe("zigbee-garland-controller board", () => {
     }
   });
 
-  test("contains required BOM components and values", async () => {
-    const { components } = await renderCircuit(<Board />);
+  test("contains required BOM components and values", () => {
+    const { components } = rendered;
     const byName = Object.fromEntries(components.map((c) => [c.name, c]));
 
     // Replaced soldered XIAO chip and battery pigtail header
@@ -268,6 +274,11 @@ describe("zigbee-garland-controller board", () => {
       ftype: "simple_switch",
       manufacturer_part_number: "PZ254V-11-02P",
       supplier_part_numbers: { jlcpcb: ["C492401"] },
+    });
+    expect(byName.Q6).toMatchObject({
+      ftype: "simple_mosfet",
+      manufacturer_part_number: "AO3401A",
+      supplier_part_numbers: { jlcpcb: ["C15127"] },
     });
 
     // Removable female headers for Seeed Studio XIAO ESP32-C6
@@ -455,8 +466,8 @@ describe("zigbee-garland-controller board", () => {
     });
   });
 
-  test("orients J_BAT JST-PH connector side-entry from left edge as DNP", async () => {
-    const { json, components } = await renderCircuit(<Board />);
+  test("orients J_BAT JST-PH connector side-entry from left edge as DNP", () => {
+    const { json, components } = rendered;
     const jBat = components.find((c) => c.name === "J_BAT");
     expect(jBat).toBeDefined();
 
@@ -479,8 +490,8 @@ describe("zigbee-garland-controller board", () => {
     expect(cadComp).toBeUndefined();
   });
 
-  test("orients J_LED screw terminal side-entry from right edge at 3.5mm pitch as DNP", async () => {
-    const { json, components } = await renderCircuit(<Board />);
+  test("orients J_LED screw terminal side-entry from right edge at 3.5mm pitch as DNP", () => {
+    const { json, components } = rendered;
     const jLed = components.find((c) => c.name === "J_LED");
     expect(jLed).toBeDefined();
 
@@ -513,8 +524,8 @@ describe("zigbee-garland-controller board", () => {
     }
   });
 
-  test("places SW2 right-angle LED cutoff slide switch along bottom edge at 2.0mm pitch as DNP", async () => {
-    const { json, components } = await renderCircuit(<Board />);
+  test("places SW2 right-angle LED cutoff slide switch along bottom edge at 2.0mm pitch as DNP", () => {
+    const { json, components } = rendered;
     const sw2 = components.find((c) => c.name === "SW2");
     expect(sw2).toBeDefined();
 
@@ -573,8 +584,8 @@ describe("zigbee-garland-controller board", () => {
     }
   });
 
-  test("places XIAO female headers at 15.24mm row spacing and 2.54mm pitch as DNP", async () => {
-    const { json, components } = await renderCircuit(<Board />);
+  test("places XIAO female headers at 15.24mm row spacing and 2.54mm pitch as DNP", () => {
+    const { json, components } = rendered;
 
     for (const name of ["J_XIAO_L", "J_XIAO_R"]) {
       const header = components.find((c) => c.name === name);
@@ -624,8 +635,8 @@ describe("zigbee-garland-controller board", () => {
     }
   });
 
-  test("populates only SMT components (marks all THT parts DNP for Grid Proto)", async () => {
-    const { json, components } = await renderCircuit(<Board />);
+  test("populates only SMT components (marks all THT parts DNP for Grid Proto)", () => {
+    const { json, components } = rendered;
     const dnpNames = new Set([
       "J_BAT",
       "SW1",
@@ -667,8 +678,8 @@ describe("zigbee-garland-controller board", () => {
     }
   });
 
-  test("defines required VUSB, VBAT, VSYS, V3V3, and GND nets", async () => {
-    const { json } = await renderCircuit(<Board />);
+  test("defines required VUSB, VBAT, VSYS, V3V3, and GND nets", () => {
+    const { json } = rendered;
     const netNames = json
       .filter((el) => el.type === "source_net")
       .map((el) => el.name);
@@ -680,8 +691,8 @@ describe("zigbee-garland-controller board", () => {
     expect(netNames).toContain("GND");
   });
 
-  test("connects battery, charger, power-path, 3.3V LDO, XIAO headers, and LED driver with proper rail isolation", async () => {
-    const { json } = await renderCircuit(<Board />);
+  test("connects battery, charger, power-path, 3.3V LDO, XIAO headers, and LED driver with proper rail isolation", () => {
+    const { json } = rendered;
 
     const vusb = getNetId(json, "VUSB");
     const vbat = getNetId(json, "VBAT");
@@ -690,11 +701,15 @@ describe("zigbee-garland-controller board", () => {
     const gnd = getNetId(json, "GND");
     const port = (comp: string, pin: string) => getPortId(json, comp, pin);
 
-    // Battery input & disconnect switch
+    // Battery input, disconnect switch, and reverse-polarity guard (Q6)
     expect(
       areConnected(json, port("J_BAT", "BAT_RAW"), port("SW1", "pin1")),
     ).toBe(true);
-    expect(areConnected(json, port("SW1", "pin2"), vbat)).toBe(true);
+    expect(areConnected(json, port("SW1", "pin2"), port("Q6", "drain"))).toBe(
+      true,
+    );
+    expect(areConnected(json, port("Q6", "source"), vbat)).toBe(true);
+    expect(areConnected(json, port("Q6", "gate"), gnd)).toBe(true);
     expect(areConnected(json, port("J_BAT", "GND"), gnd)).toBe(true);
 
     // XIAO female header power & signal pins
@@ -823,6 +838,7 @@ describe("zigbee-garland-controller board", () => {
     expect(areConnected(json, port("R2", "pin2"), gnd)).toBe(true);
 
     // Rail isolation (negative assertions)
+    expect(areConnected(json, port("SW1", "pin2"), vbat)).toBe(false);
     expect(areConnected(json, vusb, vbat)).toBe(false);
     expect(areConnected(json, vusb, vsys)).toBe(false);
     expect(areConnected(json, vbat, vsys)).toBe(false);
@@ -839,5 +855,364 @@ describe("zigbee-garland-controller board", () => {
         port("J_XIAO_L", "D2_GPIO2"),
       ),
     ).toBe(false);
+  });
+
+  test("enforces 2-layer RF keepout zone beneath XIAO ESP32-C6 ceramic antenna", () => {
+    const { json } = rendered;
+    const zone = { minX: -7.75, maxX: 3.75, minY: -9.2, maxY: -1.8 };
+
+    const keepout = json.find(
+      (el): el is Extract<CircuitJson[number], { type: "pcb_keepout" }> =>
+        el.type === "pcb_keepout" &&
+        el.shape === "rect" &&
+        el.layers.includes("top") &&
+        el.layers.includes("bottom") &&
+        el.center.x - el.width / 2 <= zone.minX + 0.01 &&
+        el.center.x + el.width / 2 >= zone.maxX - 0.01 &&
+        el.center.y - el.height / 2 <= zone.minY + 0.01 &&
+        el.center.y + el.height / 2 >= zone.maxY - 0.01,
+    );
+    expect(keepout).toBeDefined();
+
+    // No component bbox overlaps the RF keepout zone
+    for (const el of json) {
+      if (el.type !== "pcb_component") continue;
+      const minX = el.center.x - el.width / 2;
+      const maxX = el.center.x + el.width / 2;
+      const minY = el.center.y - el.height / 2;
+      const maxY = el.center.y + el.height / 2;
+      const overlaps =
+        minX < zone.maxX &&
+        maxX > zone.minX &&
+        minY < zone.maxY &&
+        maxY > zone.minY;
+      expect(overlaps).toBe(false);
+    }
+
+    // No via inside the RF keepout zone
+    for (const el of json) {
+      if (el.type !== "pcb_via") continue;
+      const inside =
+        el.x > zone.minX &&
+        el.x < zone.maxX &&
+        el.y > zone.minY &&
+        el.y < zone.maxY;
+      expect(inside).toBe(false);
+    }
+
+    // No trace point or segment intersects the RF keepout zone
+    const pointInRect = (x: number, y: number) =>
+      x > zone.minX && x < zone.maxX && y > zone.minY && y < zone.maxY;
+
+    const segIntersectsRect = (
+      x1: number,
+      y1: number,
+      x2: number,
+      y2: number,
+    ) => {
+      if (pointInRect(x1, y1) || pointInRect(x2, y2)) return true;
+      // Liang-Barsky clipping against open rect interior
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      let t0 = 0;
+      let t1 = 1;
+      const checks: [number, number][] = [
+        [-dx, x1 - zone.minX],
+        [dx, zone.maxX - x1],
+        [-dy, y1 - zone.minY],
+        [dy, zone.maxY - y1],
+      ];
+      for (const [p, q] of checks) {
+        if (p === 0) {
+          if (q <= 0) return false;
+        } else {
+          const r = q / p;
+          if (p < 0) {
+            if (r > t1) return false;
+            if (r > t0) t0 = r;
+          } else {
+            if (r < t0) return false;
+            if (r < t1) t1 = r;
+          }
+        }
+      }
+      return t0 < t1;
+    };
+
+    for (const el of json) {
+      if (el.type !== "pcb_trace") continue;
+      let prev: { x: number; y: number } | undefined;
+      for (const pt of el.route) {
+        if ("x" in pt && "y" in pt) {
+          expect(pointInRect(pt.x, pt.y)).toBe(false);
+          if (prev) {
+            expect(segIntersectsRect(prev.x, prev.y, pt.x, pt.y)).toBe(false);
+          }
+          prev = { x: pt.x, y: pt.y };
+        }
+      }
+    }
+
+    // No copper pour covers sample points inside the RF keepout zone
+    const pointInRing = (
+      x: number,
+      y: number,
+      vertices: { x: number; y: number }[],
+    ) => {
+      let inside = false;
+      for (let i = 0, j = vertices.length - 1; i < vertices.length; j = i++) {
+        const vi = vertices[i];
+        const vj = vertices[j];
+        if (!vi || !vj) continue;
+        const intersect =
+          vi.y > y !== vj.y > y &&
+          x < ((vj.x - vi.x) * (y - vi.y)) / (vj.y - vi.y) + vi.x;
+        if (intersect) inside = !inside;
+      }
+      return inside;
+    };
+
+    const samples = [
+      { x: -2, y: -5.5 },
+      { x: -2, y: -3.5 },
+      { x: -6, y: -4.5 },
+      { x: 2, y: -4.5 },
+    ];
+    const pours = json.filter(
+      (el): el is Extract<CircuitJson[number], { type: "pcb_copper_pour" }> =>
+        el.type === "pcb_copper_pour",
+    );
+    expect(pours.length).toBeGreaterThan(0);
+    for (const pour of pours) {
+      if (pour.shape !== "brep") continue;
+      for (const pt of samples) {
+        const inOuter = pointInRing(
+          pt.x,
+          pt.y,
+          pour.brep_shape.outer_ring.vertices,
+        );
+        const inHole = pour.brep_shape.inner_rings.some((ring) =>
+          pointInRing(pt.x, pt.y, ring.vertices),
+        );
+        expect(inOuter && !inHole).toBe(false);
+      }
+    }
+  });
+
+  test("adds bottom GND copper pour and widens power and LED traces to 0.5mm-0.6mm", () => {
+    const { json } = rendered;
+    const gndId = getNetId(json, "GND");
+    expect(gndId).toBeDefined();
+
+    const bottomGndPour = json.find(
+      (el): el is Extract<CircuitJson[number], { type: "pcb_copper_pour" }> =>
+        el.type === "pcb_copper_pour" &&
+        el.layer === "bottom" &&
+        el.source_net_id === gndId,
+    );
+    expect(bottomGndPour).toBeDefined();
+
+    const powerNetNames = ["VUSB", "VBAT", "VSYS", "V3V3", "GND"];
+    const powerNetIds = new Set<string>();
+    for (const name of powerNetNames) {
+      const net = json.find(
+        (el): el is Extract<CircuitJson[number], { type: "source_net" }> =>
+          el.type === "source_net" && el.name === name,
+      );
+      expect(net).toBeDefined();
+      if (net) {
+        powerNetIds.add(net.source_net_id);
+        expect(net.trace_width).toBeGreaterThanOrEqual(0.5);
+        expect(net.trace_width).toBeLessThanOrEqual(0.6);
+      }
+    }
+
+    const explicitWideDisplayNames = new Set([
+      ".J_BAT > .BAT_RAW to .SW1 > .pin1",
+      ".SW1 > .pin2 to .Q6 > .drain",
+      ".R3B > .pin1 to .R3A > .pin1",
+      ".SW2 > .pin2 to .R3B > .pin1",
+      ".R3A > .pin2 to .J_LED > .LED_POS",
+      ".R3B > .pin2 to .J_LED > .LED_POS",
+      ".D2 > .cathode to .J_LED > .LED_POS",
+      ".D2 > .anode to .J_LED > .LED_NEG",
+      ".J_LED > .LED_NEG to .Q1 > .drain",
+    ]);
+    const sourceTraceById = new Map(
+      json
+        .filter(
+          (el): el is Extract<CircuitJson[number], { type: "source_trace" }> =>
+            el.type === "source_trace",
+        )
+        .map((t) => [t.source_trace_id, t]),
+    );
+
+    let checkedPowerCount = 0;
+    let checkedExplicitCount = 0;
+    for (const el of json) {
+      if (el.type !== "pcb_trace" || !el.source_trace_id) continue;
+      const st = sourceTraceById.get(el.source_trace_id);
+      if (!st) continue;
+      const widths = el.route
+        .filter(
+          (seg): seg is typeof seg & { width: number } =>
+            "width" in seg && typeof seg.width === "number",
+        )
+        .map((seg) => seg.width);
+      if (widths.length === 0) continue;
+
+      const isExplicitWide =
+        st.display_name !== undefined &&
+        explicitWideDisplayNames.has(st.display_name);
+      const isPowerNet = st.connected_source_net_ids.some((id) =>
+        powerNetIds.has(id),
+      );
+
+      if (isExplicitWide) {
+        // Explicit battery and LED traces must hold full 0.5mm-0.6mm width end-to-end
+        for (const w of widths) {
+          expect(w).toBeGreaterThanOrEqual(0.5);
+          expect(w).toBeLessThanOrEqual(0.6);
+        }
+        checkedExplicitCount++;
+      } else if (isPowerNet) {
+        // Power nets route nominally at 0.5mm (autorouter may neck down entering narrow SOT-23 pads)
+        const maxW = Math.max(...widths);
+        expect(maxW).toBeGreaterThanOrEqual(0.5);
+        expect(maxW).toBeLessThanOrEqual(0.6);
+        checkedPowerCount++;
+      }
+    }
+    expect(checkedExplicitCount).toBeGreaterThanOrEqual(7);
+    expect(checkedPowerCount).toBeGreaterThan(0);
+  });
+
+  test("renders J_BAT/J_LED polarity and SW1/SW2 function silkscreen clear of pads and mounting holes", () => {
+    const { json } = rendered;
+    const texts = json.filter(
+      (
+        el,
+      ): el is Extract<CircuitJson[number], { type: "pcb_silkscreen_text" }> =>
+        el.type === "pcb_silkscreen_text" && el.layer === "top",
+    );
+
+    const jBatPads = getHeaderPads(json, "J_BAT");
+    const jLedPads = getHeaderPads(json, "J_LED");
+    const sw1Pads = getHeaderPads(json, "SW1");
+    const sw2Pads = getHeaderPads(json, "SW2");
+    expect(jBatPads.length).toBe(2);
+    expect(jLedPads.length).toBe(2);
+    expect(sw1Pads.length).toBeGreaterThan(0);
+    expect(sw2Pads.length).toBeGreaterThan(0);
+
+    const dist = (a: { x: number; y: number }, b: { x: number; y: number }) =>
+      Math.hypot(a.x - b.x, a.y - b.y);
+
+    const pluses = texts.filter((t) => t.text === "+");
+    const minuses = texts.filter((t) => t.text === "-");
+    const batSw = texts.find((t) => t.text === "BAT SW");
+    const ledSw = texts.find((t) => t.text === "LED ON/OFF");
+    expect(batSw).toBeDefined();
+    expect(ledSw).toBeDefined();
+
+    // J_BAT polarity: + closer to pin1 (BAT_RAW) than pin2, - closer to pin2 (GND) than pin1
+    const jBatP1 = jBatPads[0];
+    const jBatP2 = jBatPads[1];
+    expect(jBatP1 && jBatP2).toBeTruthy();
+    const jBatPlus =
+      jBatP1 && jBatP2
+        ? pluses.find(
+            (t) =>
+              dist(t.anchor_position, jBatP1) <= 4.5 &&
+              dist(t.anchor_position, jBatP1) < dist(t.anchor_position, jBatP2),
+          )
+        : undefined;
+    const jBatMinus =
+      jBatP1 && jBatP2
+        ? minuses.find(
+            (t) =>
+              dist(t.anchor_position, jBatP2) <= 4.5 &&
+              dist(t.anchor_position, jBatP2) < dist(t.anchor_position, jBatP1),
+          )
+        : undefined;
+    expect(jBatPlus).toBeDefined();
+    expect(jBatMinus).toBeDefined();
+
+    // J_LED polarity: + closer to pin1 (LED_POS) than pin2, - closer to pin2 (LED_NEG) than pin1
+    const jLedP1 = jLedPads[0];
+    const jLedP2 = jLedPads[1];
+    expect(jLedP1 && jLedP2).toBeTruthy();
+    const jLedPlus =
+      jLedP1 && jLedP2
+        ? pluses.find(
+            (t) =>
+              dist(t.anchor_position, jLedP1) <= 4.5 &&
+              dist(t.anchor_position, jLedP1) < dist(t.anchor_position, jLedP2),
+          )
+        : undefined;
+    const jLedMinus =
+      jLedP1 && jLedP2
+        ? minuses.find(
+            (t) =>
+              dist(t.anchor_position, jLedP2) <= 4.5 &&
+              dist(t.anchor_position, jLedP2) < dist(t.anchor_position, jLedP1),
+          )
+        : undefined;
+    expect(jLedPlus).toBeDefined();
+    expect(jLedMinus).toBeDefined();
+
+    if (batSw) {
+      expect(
+        Math.min(...sw1Pads.map((p) => dist(batSw.anchor_position, p))),
+      ).toBeLessThanOrEqual(5);
+    }
+    if (ledSw) {
+      expect(
+        Math.min(...sw2Pads.map((p) => dist(ledSw.anchor_position, p))),
+      ).toBeLessThanOrEqual(5);
+    }
+
+    const holes = [
+      { x: -19, y: -14 },
+      { x: -19, y: 14 },
+      { x: 19, y: -14 },
+      { x: 19, y: 14 },
+    ];
+    const requiredLabels = [
+      jBatPlus,
+      jBatMinus,
+      jLedPlus,
+      jLedMinus,
+      batSw,
+      ledSw,
+    ].filter((l): l is NonNullable<typeof l> => Boolean(l));
+    expect(requiredLabels).toHaveLength(6);
+
+    for (const label of requiredLabels) {
+      const { x, y } = label.anchor_position;
+      expect(Math.abs(x)).toBeLessThanOrEqual(21.5);
+      expect(Math.abs(y)).toBeLessThanOrEqual(16.5);
+      for (const hole of holes) {
+        expect(dist(label.anchor_position, hole)).toBeGreaterThanOrEqual(3.0);
+      }
+      for (const el of json) {
+        if (el.type === "pcb_plated_hole") {
+          const r =
+            el.shape === "circle"
+              ? el.outer_diameter / 2
+              : "outer_width" in el && "outer_height" in el
+                ? Math.max(el.outer_width, el.outer_height) / 2
+                : 0.75;
+          expect(dist(label.anchor_position, el)).toBeGreaterThan(r);
+        } else if (el.type === "pcb_smtpad" && el.shape === "rect") {
+          const inside =
+            x >= el.x - el.width / 2 &&
+            x <= el.x + el.width / 2 &&
+            y >= el.y - el.height / 2 &&
+            y <= el.y + el.height / 2;
+          expect(inside).toBe(false);
+        }
+      }
+    }
   });
 });

@@ -23,14 +23,45 @@ export default () => (
       sheetIndex={0}
       sheetSize="ANSI_B"
     />
-    <net name="VUSB" isPowerNet />
-    <net name="VBAT" isPowerNet />
-    <net name="VSYS" isPowerNet />
-    <net name="V3V3" isPowerNet />
-    <net name="GND" isGroundNet />
+    <net name="VUSB" isPowerNet nominalTraceWidth="0.5mm" />
+    <net name="VBAT" isPowerNet nominalTraceWidth="0.5mm" />
+    <net name="VSYS" isPowerNet nominalTraceWidth="0.5mm" />
+    <net name="V3V3" isPowerNet nominalTraceWidth="0.5mm" />
+    <net name="GND" isGroundNet nominalTraceWidth="0.5mm" />
     <net name="BAT_SENSE_EN" />
 
+    {/* 2-layer RF keepout beneath XIAO ESP32-C6 ceramic antenna (y ≈ -3..-6mm);
+        width 11.5mm clears J_XIAO_L/J_XIAO_R KiCad courtyards (-7.85/+3.85) by 0.10mm */}
+    <keepout
+      shape="rect"
+      layers={["top", "bottom"]}
+      pcbX={-2}
+      pcbY={-5.5}
+      width="11.5mm"
+      height="7.4mm"
+    />
+
+    <copperpour
+      name="GND_POUR"
+      connectsTo="net.GND"
+      layer="bottom"
+      clearance="0.25mm"
+      boardEdgeMargin="0.3mm"
+      cutoutMargin="0.3mm"
+    />
+
     <silkscreentext text="XIAO USB-C" pcbX={-2} pcbY={15.2} fontSize="1mm" />
+    <silkscreentext text="+" pcbX={-15.5} pcbY={9.2} fontSize="1.2mm" />
+    <silkscreentext text="-" pcbX={-15.5} pcbY={0.9} fontSize="1.2mm" />
+    <silkscreentext text="+" pcbX={18.5} pcbY={-2.4} fontSize="1.2mm" />
+    <silkscreentext text="-" pcbX={18.5} pcbY={6.8} fontSize="1.2mm" />
+    <silkscreentext text="BAT SW" pcbX={-18.8} pcbY={-9.8} fontSize="0.85mm" />
+    <silkscreentext
+      text="LED ON/OFF"
+      pcbX={-5.8}
+      pcbY={-15.4}
+      fontSize="0.85mm"
+    />
     <silkscreentext
       text="Zigbee Garland Controller"
       pcbX={5.5}
@@ -85,6 +116,22 @@ export default () => (
       pcbY={-6.5}
       pcbRotation={90}
       doNotPlace
+    />
+
+    {/* Series P-MOSFET reverse-battery polarity guard (drain=SW1, source=VBAT, gate=GND) */}
+    <mosfet
+      name="Q6"
+      manufacturerPartNumber="AO3401A"
+      supplierPartNumbers={{ jlcpcb: ["C15127"] }}
+      channelType="p"
+      mosfetMode="enhancement"
+      footprint="sot23"
+      pinLabels={{ pin1: "gate", pin2: "source", pin3: "drain" }}
+      schX={-14}
+      schY={2.5}
+      pcbX={-10.0}
+      pcbY={-7.2}
+      pcbRotation={180}
     />
 
     {/* Removable 2x(1x7) female headers for Seeed Studio XIAO ESP32-C6 (15.24mm row spacing) */}
@@ -231,7 +278,7 @@ export default () => (
       schX={-2}
       schY={8.5}
       pcbX={11.5}
-      pcbY={10.8}
+      pcbY={11.5}
     />
 
     <led
@@ -245,7 +292,7 @@ export default () => (
       schX={-2}
       schY={6.5}
       pcbX={11.5}
-      pcbY={14}
+      pcbY={14.2}
     />
 
     {/* Power-path load sharing: Schottky diode (VSYS > 4.2V on USB) + P-MOSFET */}
@@ -315,8 +362,9 @@ export default () => (
       }}
       schX={-1.5}
       schY={-3.5}
-      pcbX={-1.2}
-      pcbY={-1.5}
+      pcbX={9.6}
+      pcbY={2.2}
+      pcbRotation={0}
     />
 
     <mosfet
@@ -329,8 +377,9 @@ export default () => (
       pinLabels={{ pin1: "gate", pin2: "source", pin3: "drain" }}
       schX={-5.5}
       schY={-7}
-      pcbX={-1.0}
-      pcbY={-7.5}
+      pcbX={9.6}
+      pcbY={8.5}
+      pcbRotation={0}
     />
 
     <resistor
@@ -342,8 +391,9 @@ export default () => (
       schRotation={270}
       schX={-4}
       schY={-3.5}
-      pcbX={-5.8}
-      pcbY={-7.0}
+      pcbX={9.6}
+      pcbY={-3.5}
+      pcbRotation={0}
     />
 
     <capacitor
@@ -355,8 +405,9 @@ export default () => (
       schRotation={270}
       schX={-4}
       schY={-0.5}
-      pcbX={-5.5}
-      pcbY={-1.5}
+      pcbX={9.6}
+      pcbY={-0.8}
+      pcbRotation={0}
     />
 
     <capacitor
@@ -368,9 +419,9 @@ export default () => (
       schRotation={270}
       schX={1.5}
       schY={-4}
-      pcbX={2.2}
-      pcbY={-1.5}
-      pcbRotation={90}
+      pcbX={9.6}
+      pcbY={5.5}
+      pcbRotation={180}
     />
 
     <capacitor
@@ -425,8 +476,8 @@ export default () => (
       schRotation={270}
       schX={-16.5}
       schY={-6}
-      pcbX={-12.5}
-      pcbY={-5.4}
+      pcbX={-13.2}
+      pcbY={-5.2}
       pcbRotation={90}
     />
 
@@ -439,8 +490,8 @@ export default () => (
       schRotation={270}
       schX={-20.5}
       schY={-9.5}
-      pcbX={-14.8}
-      pcbY={-5.4}
+      pcbX={-15.2}
+      pcbY={-5.2}
       pcbRotation={90}
     />
 
@@ -495,8 +546,9 @@ export default () => (
       footprint="0805"
       schX={10.5}
       schY={3.5}
-      pcbX={10.5}
-      pcbY={8}
+      pcbX={9.2}
+      pcbY={-10.0}
+      pcbRotation={0}
     />
 
     <resistor
@@ -508,9 +560,9 @@ export default () => (
       schRotation={270}
       schX={12.5}
       schY={1}
-      pcbX={10.5}
-      pcbY={3}
-      pcbRotation={180}
+      pcbX={9.2}
+      pcbY={-7.2}
+      pcbRotation={0}
     />
 
     <mosfet
@@ -523,8 +575,9 @@ export default () => (
       pinLabels={{ pin1: "gate", pin2: "source", pin3: "drain" }}
       schX={15}
       schY={2.5}
-      pcbX={8.5}
-      pcbY={-9.5}
+      pcbX={13.5}
+      pcbY={-8.2}
+      pcbRotation={0}
     />
 
     <switch
@@ -644,7 +697,7 @@ export default () => (
       schRotation={90}
       schX={18.5}
       schY={3.5}
-      pcbX={14.0}
+      pcbX={15.0}
       pcbY={-4.5}
       pcbRotation={180}
     />
@@ -668,9 +721,21 @@ export default () => (
       <footprint insertionDirection="from_bottom" />
     </connector>
 
-    {/* Battery input through disconnect switch to VBAT rail */}
-    <trace name="BAT_RAW" from=".J_BAT > .BAT_RAW" to=".SW1 > .pin1" />
-    <trace from=".SW1 > .pin2" to="net.VBAT" />
+    {/* Battery input through disconnect switch and reverse-polarity guard to VBAT rail */}
+    <trace
+      name="BAT_RAW"
+      from=".J_BAT > .BAT_RAW"
+      to=".SW1 > .pin1"
+      thickness="0.6mm"
+    />
+    <trace
+      name="BAT_SW"
+      from=".SW1 > .pin2"
+      to=".Q6 > .drain"
+      thickness="0.6mm"
+    />
+    <trace from=".Q6 > .source" to="net.VBAT" />
+    <trace from=".Q6 > .gate" to="net.GND" />
     <trace from=".J_BAT > .GND" to="net.GND" />
 
     {/* XIAO female header power & signal ties */}
@@ -753,13 +818,57 @@ export default () => (
 
     {/* LED garland driver fed from VSYS through SW2 cutoff switch */}
     <trace from="net.VSYS" to=".SW2 > .pin1" />
-    <trace name="LED_SW_OUT_A" from=".SW2 > .pin2" to=".R3A > .pin1" />
-    <trace name="LED_SW_OUT_B" from=".SW2 > .pin2" to=".R3B > .pin1" />
-    <trace name="LED_POS_A" from=".R3A > .pin2" to=".J_LED > .LED_POS" />
-    <trace name="LED_POS_B" from=".R3B > .pin2" to=".J_LED > .LED_POS" />
-    <trace name="LED_FLYBACK_K" from=".D2 > .cathode" to=".J_LED > .LED_POS" />
-    <trace name="LED_FLYBACK_A" from=".D2 > .anode" to=".J_LED > .LED_NEG" />
-    <trace name="LED_NEG" from=".J_LED > .LED_NEG" to=".Q1 > .drain" />
+    <trace
+      name="LED_SW_OUT_B"
+      from=".SW2 > .pin2"
+      to=".R3B > .pin1"
+      thickness="0.5mm"
+      pcbPath={[
+        { x: 0, y: 2.0 },
+        { x: 16.0, y: 2.0 },
+        { x: 16.0, y: 6.4 },
+        { x: 21.5, y: 6.4 },
+        { x: 21.5, y: 10.0 },
+        { x: 22.3, y: 10.8 },
+        { x: 22.3, y: 18.6 },
+      ]}
+    />
+    <trace
+      name="LED_SW_OUT_A"
+      from=".R3B > .pin1"
+      to=".R3A > .pin1"
+      thickness="0.5mm"
+    />
+    <trace
+      name="LED_POS_A"
+      from=".R3A > .pin2"
+      to=".J_LED > .LED_POS"
+      thickness="0.5mm"
+    />
+    <trace
+      name="LED_POS_B"
+      from=".R3B > .pin2"
+      to=".J_LED > .LED_POS"
+      thickness="0.5mm"
+    />
+    <trace
+      name="LED_FLYBACK_K"
+      from=".D2 > .cathode"
+      to=".J_LED > .LED_POS"
+      thickness="0.5mm"
+    />
+    <trace
+      name="LED_FLYBACK_A"
+      from=".D2 > .anode"
+      to=".J_LED > .LED_NEG"
+      thickness="0.5mm"
+    />
+    <trace
+      name="LED_NEG"
+      from=".J_LED > .LED_NEG"
+      to=".Q1 > .drain"
+      thickness="0.6mm"
+    />
     <trace from=".Q1 > .source" to="net.GND" />
     <trace name="LED_GATE" from=".R1 > .pin2" to=".Q1 > .gate" />
     <trace name="LED_GATE_PD" from=".R1 > .pin2" to=".R2 > .pin1" />
